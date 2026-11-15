@@ -28,8 +28,19 @@ function loginOptions() {
   return { path: exe, args };
 }
 const getAutostart = () => app.getLoginItemSettings(loginOptions()).openAtLogin;
+
+// Kullanıcının tercihi ayrıca dosyada tutulur: uygulama güncellenip yeniden kurulunca
+// macOS/Windows açılış kaydı kaybolabilir, açılışta tercih yeniden uygulanır.
+const SETTINGS = () => path.join(app.getPath('userData'), 'settings.json');
+function readSettings() { try { return JSON.parse(fs.readFileSync(SETTINGS(), 'utf8')); } catch { return {}; } }
+function writeSettings(s) {
+  fs.mkdirSync(path.dirname(SETTINGS()), { recursive: true });
+  fs.writeFileSync(SETTINGS(), JSON.stringify(s));
+}
+
 function setAutostart(on) {
   app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, ...loginOptions() });
+  writeSettings({ ...readSettings(), autostartInitialized: true, autostart: !!on });
   buildTrayMenu();
 }
 function startedAtLogin() {
@@ -38,17 +49,14 @@ function startedAtLogin() {
   return false;
 }
 
-// İlk çalıştırmada açılışta başlatmayı etkinleştir (kullanıcı sonradan kapatabilir)
+// İlk çalıştırmada açılışta başlatmayı etkinleştir (kullanıcı sonradan kapatabilir).
+// Sonraki açılışlarda kayıtlı tercih sistemle uyuşmuyorsa (ör. güncelleme sonrası) yeniden uygula.
 function firstRunSetup() {
-  const file = path.join(app.getPath('userData'), 'settings.json');
-  let s = {};
-  try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
-  if (!s.autostartInitialized) {
-    setAutostart(true);
-    s.autostartInitialized = true;
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(s));
-  }
+  const s = readSettings();
+  if (!s.autostartInitialized) return setAutostart(true);
+  // 1.2.0 öncesi sürümler tercihi kaydetmiyordu: o durumda sistemdeki mevcut hali tercih say
+  if (!('autostart' in s)) return writeSettings({ ...s, autostart: getAutostart() });
+  if (getAutostart() !== s.autostart) setAutostart(s.autostart);
 }
 
 // ---------- OBS sahne koleksiyonları ----------
