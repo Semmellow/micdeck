@@ -58,7 +58,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon-win.png",
       "artifactName": "MicDeck-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -108,7 +108,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon-win.png",
       "category": "Audio",
       "executableName": "micdeck",
       "artifactName": "MicDeck-${version}-linux-${arch}.${ext}",
