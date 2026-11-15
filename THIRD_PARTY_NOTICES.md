@@ -10,7 +10,7 @@ Source: https://github.com/jitsi/rnnoise-wasm (commit of 2025-02-03, `dist/rnnoi
 
 ## OBS Studio
 
-The noise gate, compressor, limiter, expander and 3-band EQ algorithms in `src/worklet/dsp.js` follow the filters in OBS Studio's `plugins/obs-filters` (OBS Studio, GPL-2.0-or-later, https://github.com/obsproject/obs-studio). MikFX is therefore distributed under GPL-2.0-or-later as well.
+The noise gate, compressor, limiter, expander and 3-band EQ algorithms in `src/worklet/dsp.js` follow the filters in OBS Studio's `plugins/obs-filters` (OBS Studio, GPL-2.0-or-later, https://github.com/obsproject/obs-studio). MicDeck is therefore distributed under GPL-2.0-or-later as well.
 
 ## Electron
 

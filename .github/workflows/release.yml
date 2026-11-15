@@ -34,7 +34,7 @@ jobs:
       - name: macOS imzasını doğrula
         if: runner.os == 'macOS'
         run: |
-          for app in dist/mac*/MikFX.app; do
+          for app in dist/mac*/MicDeck.app; do
             echo "== $app"; codesign --verify --deep --strict --verbose=2 "$app"
             codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier|Format"
           done
@@ -52,5 +52,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
       - run: ls -lh out
-      - run: gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "MikFX ${TAG#v}" --notes-file .github/release-notes.md
+      - run: gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "MicDeck ${TAG#v}" --notes-file .github/release-notes.md
         env: { GH_TOKEN: '${{ github.token }}' }

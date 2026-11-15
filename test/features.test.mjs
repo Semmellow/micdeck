@@ -76,7 +76,7 @@ test('ön ayar dışa/içe aktarma: gidiş-dönüş, yeni kimlikler, bilinmeyen 
   const withBad = JSON.parse(json); withBad.chain.push({ type: 'vst_filter', params: {} });
   assert.equal(parsePreset(withBad).chain.length, chain.length);
   assert.throws(() => parsePreset('{"foo":1}'));
-  assert.throws(() => parsePreset({ mikfx: 1, chain: [] }));
+  assert.throws(() => parsePreset({ micdeck: 1, chain: [] }));
 });
 
 test('cloneChain yeni kimlik verir, otomatik kazanç işaretini korur', () => {
@@ -91,13 +91,13 @@ test('sürüm karşılaştırma ve indirme dosyası seçimi', () => {
   assert.equal(compareVersions('v1.10.0', '1.9.3'), 1);
   assert.equal(compareVersions('1.2.0', 'v1.2.0'), 0);
   assert.equal(compareVersions('1.1.9', '1.2.0'), -1);
-  const assets = ['MikFX-1.3.0-mac-arm64.dmg', 'MikFX-1.3.0-mac-x64.dmg', 'MikFX-Setup-1.3.0.exe']
+  const assets = ['MicDeck-1.3.0-mac-arm64.dmg', 'MicDeck-1.3.0-mac-x64.dmg', 'MicDeck-Setup-1.3.0.exe']
     .map((name) => ({ name, browser_download_url: 'https://dl/' + name }));
-  assert.equal(pickAsset(assets, 'darwin', 'arm64').name, 'MikFX-1.3.0-mac-arm64.dmg');
-  assert.equal(pickAsset(assets, 'darwin', 'x64').name, 'MikFX-1.3.0-mac-x64.dmg');
-  assert.equal(pickAsset(assets, 'win32', 'x64').name, 'MikFX-Setup-1.3.0.exe');
+  assert.equal(pickAsset(assets, 'darwin', 'arm64').name, 'MicDeck-1.3.0-mac-arm64.dmg');
+  assert.equal(pickAsset(assets, 'darwin', 'x64').name, 'MicDeck-1.3.0-mac-x64.dmg');
+  assert.equal(pickAsset(assets, 'win32', 'x64').name, 'MicDeck-Setup-1.3.0.exe');
   const rel = { tag_name: 'v1.3.0', html_url: 'https://gh/rel', assets };
-  assert.deepEqual(findUpdate(rel, '1.2.0', 'win32', 'x64'), { version: '1.3.0', url: 'https://dl/MikFX-Setup-1.3.0.exe', page: 'https://gh/rel' });
+  assert.deepEqual(findUpdate(rel, '1.2.0', 'win32', 'x64'), { version: '1.3.0', url: 'https://dl/MicDeck-Setup-1.3.0.exe', page: 'https://gh/rel' });
   assert.equal(findUpdate(rel, '1.3.0', 'win32', 'x64'), null);
   assert.equal(findUpdate({ ...rel, prerelease: true }, '1.2.0', 'win32', 'x64'), null);
   assert.equal(findUpdate(rel, '1.2.0', 'linux', 'x64').url, 'https://gh/rel');

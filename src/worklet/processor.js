@@ -7,7 +7,7 @@ try { wasm = loadRnnoise(); } catch (e) { wasmError = String(e?.message || e); }
 
 const METER_EVERY = 12; // ~32 ms @ 48 kHz
 
-class MikfxProcessor extends AudioWorkletProcessor {
+class MicdeckProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.chain = [];
@@ -94,4 +94,4 @@ class MikfxProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('mikfx', MikfxProcessor);
+registerProcessor('micdeck', MicdeckProcessor);

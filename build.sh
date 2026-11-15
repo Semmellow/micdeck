@@ -1,5 +1,5 @@
 #!/bin/bash
-# MikFX'i macOS (dmg) ve Windows (zip + kurulum) için derler. Kullanım: bash build.sh
+# MicDeck'i macOS (dmg) ve Windows (zip + kurulum) için derler. Kullanım: bash build.sh
 set -e
 cd "$(dirname "$0")"
 exec > >(tee build.log) 2>&1

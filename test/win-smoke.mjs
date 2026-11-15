@@ -1,5 +1,5 @@
 // Windows duman testi (GitHub Actions windows-latest üzerinde çalışır).
-// Kurulu MikFX.exe'yi sahte mikrofonla başlatır, Chrome DevTools Protocol ile bağlanır ve kontrol eder.
+// Kurulu MicDeck.exe'yi sahte mikrofonla başlatır, Chrome DevTools Protocol ile bağlanır ve kontrol eder.
 import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,11 +31,11 @@ const wav = path.join(out, 'fake-mic.wav');
 writeWav(wav);
 
 const exe = [
-  path.join(process.env.LOCALAPPDATA, 'Programs', 'mikfx', 'MikFX.exe'),
-  path.join(process.env.LOCALAPPDATA, 'Programs', 'MikFX', 'MikFX.exe'),
-  'C:\\Program Files\\MikFX\\MikFX.exe',
+  path.join(process.env.LOCALAPPDATA, 'Programs', 'micdeck', 'MicDeck.exe'),
+  path.join(process.env.LOCALAPPDATA, 'Programs', 'MicDeck', 'MicDeck.exe'),
+  'C:\\Program Files\\MicDeck\\MicDeck.exe',
 ].find((p) => fs.existsSync(p));
-check('Kurulum: MikFX.exe bulundu', exe, exe);
+check('Kurulum: MicDeck.exe bulundu', exe, exe);
 if (!exe) finish();
 
 const args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
@@ -58,17 +58,17 @@ async function appPage(b) {
 // Görünür üst düzey pencere sayısı (gizli pencerelerde MainWindowHandle = 0)
 function visibleWindows() {
   try {
-    return +execSync('powershell -NoProfile -Command "@(Get-Process MikFX -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count"', { encoding: 'utf8' }).trim();
+    return +execSync('powershell -NoProfile -Command "@(Get-Process MicDeck -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count"', { encoding: 'utf8' }).trim();
   } catch { return -1; }
 }
 function closeWindowNative() {
   const ps = [
     'Add-Type -Name W -Namespace U -MemberDefinition \'[DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr h, uint m, System.IntPtr w, System.IntPtr l);\';',
-    'Get-Process MikFX | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { [U.W]::PostMessage($_.MainWindowHandle, 0x0010, [System.IntPtr]::Zero, [System.IntPtr]::Zero) | Out-Null }',
+    'Get-Process MicDeck | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { [U.W]::PostMessage($_.MainWindowHandle, 0x0010, [System.IntPtr]::Zero, [System.IntPtr]::Zero) | Out-Null }',
   ].join(' ');
   execSync(`powershell -NoProfile -Command "${ps.replace(/"/g, '\\"')}"`, { stdio: 'inherit' });
 }
-function killAll() { try { execSync('taskkill /IM MikFX.exe /F /T', { stdio: 'ignore' }); } catch {} }
+function killAll() { try { execSync('taskkill /IM MicDeck.exe /F /T', { stdio: 'ignore' }); } catch {} }
 
 async function sample(page, ms) {
   const s = [], end = Date.now() + ms;
@@ -92,7 +92,7 @@ try {
   const status = await page.textContent('#statusText');
   check('Ses motoru çalışıyor', (await page.getAttribute('body', 'data-engine')) === 'running', status);
   check('Arayüz dili (sistem: ' + (await page.evaluate(() => navigator.language)) + ')', ['tr', 'en'].includes(await page.getAttribute('html', 'lang')), await page.getAttribute('html', 'lang'));
-  check('Platform köprüsü (preload)', await page.evaluate(() => window.mikfx?.platform), await page.evaluate(() => window.mikfx?.platform));
+  check('Platform köprüsü (preload)', await page.evaluate(() => window.micdeck?.platform), await page.evaluate(() => window.micdeck?.platform));
   await page.screenshot({ path: path.join(out, '1-baslangic.png') });
   check('Normal başlatmada pencere görünür', visibleWindows() >= 1, visibleWindows());
 
@@ -144,7 +144,7 @@ try {
   const pt = await page.$$eval('#filterList li', (els) => els.map((e) => e.dataset.type).join(','));
   check('Hazır ön ayar', pt === 'noise_suppress_filter_v2,noise_gate_filter,compressor_filter,limiter_filter', pt);
   const ver = await page.textContent('#versionText');
-  check('Sürüm bilgisi (preload)', /MikFX \d+\.\d+\.\d+/.test(ver), ver);
+  check('Sürüm bilgisi (preload)', /MicDeck \d+\.\d+\.\d+/.test(ver), ver);
   await page.click('#settingsBtn'); await page.click('#checkNow');
   await page.waitForSelector('#toast:not([hidden]), #updateBar:not([hidden])', { timeout: 15000 }).catch(() => {});
   console.log('INFO  Güncelleme denetimi:', await page.textContent('#toast'));
@@ -155,14 +155,14 @@ try {
   // açılışta başlatma
   let run = '';
   try { run = execSync('reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', { encoding: 'utf8' }); } catch {}
-  check('Açılışta başlatma kaydı (Run anahtarı)', /MikFX/i.test(run) && /--hidden/.test(run), run.split('\n').filter((l) => /mikfx/i.test(l)).join(' ').trim());
+  check('Açılışta başlatma kaydı (Run anahtarı)', /MicDeck/i.test(run) && /--hidden/.test(run), run.split('\n').filter((l) => /micdeck/i.test(l)).join(' ').trim());
   check('Arayüzde "Açılışta başlat" işaretli', await page.$eval('#autostart', (e) => e.checked));
 
   // pencereyi kapat -> uygulama arka planda çalışmaya devam etmeli
   closeWindowNative(); // kullanıcının X düğmesine basması gibi (WM_CLOSE)
   await sleep(2500);
   let alive = false;
-  try { execSync('tasklist /FI "IMAGENAME eq MikFX.exe" | findstr MikFX', { stdio: 'ignore' }); alive = true; } catch {}
+  try { execSync('tasklist /FI "IMAGENAME eq MicDeck.exe" | findstr MicDeck', { stdio: 'ignore' }); alive = true; } catch {}
   check('Pencere kapatılınca arka planda çalışıyor', alive && visibleWindows() === 0, `süreç=${alive} görünür pencere=${visibleWindows()}`);
   // window.close() sonrası Playwright eski sayfa nesnesini kapanmış sayar; CDP'den yeniden bağlan
   let after = null, afterErr = '';

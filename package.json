@@ -1,6 +1,6 @@
 {
-  "name": "mikfx",
-  "productName": "MikFX",
+  "name": "micdeck",
+  "productName": "MicDeck",
   "version": "1.2.0",
   "description": "OBS Studio's microphone filters (RNNoise, noise gate, compressor, EQ…) for any app — Discord, Zoom, recording — on macOS and Windows",
   "license": "GPL-2.0-or-later",
@@ -17,8 +17,8 @@
     "electron-builder": "^26.18.1"
   },
   "build": {
-    "appId": "com.mikfx.app",
-    "productName": "MikFX",
+    "appId": "com.micdeck.app",
+    "productName": "MicDeck",
     "files": [
       "electron/**",
       "src/**",
@@ -43,9 +43,9 @@
       "icon": "build/icon.png",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "MikFX-${version}-mac-${arch}.${ext}",
+      "artifactName": "MicDeck-${version}-mac-${arch}.${ext}",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "MikFX needs microphone access to apply audio filters to your microphone."
+        "NSMicrophoneUsageDescription": "MicDeck needs microphone access to apply audio filters to your microphone."
       }
     },
     "win": {
@@ -58,7 +58,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "MikFX-Setup-${version}.${ext}"
+      "artifactName": "MicDeck-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -66,12 +66,12 @@
       "runAfterFinish": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "MikFX",
+      "shortcutName": "MicDeck",
       "deleteAppDataOnUninstall": false
     },
     "copyright": "Copyright © 2026 Semmellow",
     "dmg": {
-      "title": "MikFX ${version}",
+      "title": "MicDeck ${version}",
       "background": "build/background.png",
       "iconSize": 100,
       "window": {
@@ -94,9 +94,9 @@
     }
   },
   "author": "Semmellow",
-  "homepage": "https://github.com/Semmellow/mikfx",
+  "homepage": "https://github.com/Semmellow/micdeck",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Semmellow/mikfx.git"
+    "url": "https://github.com/Semmellow/micdeck.git"
   }
 }

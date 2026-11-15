@@ -6,10 +6,10 @@ import { BUILTIN_PRESETS, exportPreset, parsePreset, cloneChain } from './preset
 import { findUpdate } from './update.js';
 
 const $ = (id) => document.getElementById(id);
-const bridge = window.mikfx || null; // Electron preload köprüsü (tarayıcıda yok)
+const bridge = window.micdeck || null; // Electron preload köprüsü (tarayıcıda yok)
 const platform = bridge?.platform || (/Mac/i.test(navigator.userAgent) ? 'darwin' : /Win/i.test(navigator.userAgent) ? 'win32' : 'linux');
 const CABLE_RE = /blackhole|vb-?audio|cable input|voicemeeter|loopback audio|soundflower/i;
-const STORE_KEY = 'mikfx.state.v1';
+const STORE_KEY = 'micdeck.state.v1';
 
 const DEFAULT_CHAIN = () => [
   makeFilter('noise_suppress_filter_v2'),
@@ -62,7 +62,7 @@ async function start() {
     }
     stream.getAudioTracks()[0].onended = () => { toast(t('toast.micLost')); setTimeout(start, 1000); };
 
-    node = new AudioWorkletNode(ctx, 'mikfx', {
+    node = new AudioWorkletNode(ctx, 'micdeck', {
       numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
       channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers',
     });
@@ -612,9 +612,9 @@ function savePreset() {
 }
 
 function exportCurrent() {
-  const name = $('presetName').value.trim() || 'MikFX';
+  const name = $('presetName').value.trim() || 'MicDeck';
   const url = URL.createObjectURL(new Blob([exportPreset(name, state.chain)], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[\\/:*?"<>|]/g, '_')}.mikfx.json` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[\\/:*?"<>|]/g, '_')}.micdeck.json` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -692,7 +692,7 @@ let pendingUpdate = null;
 async function checkUpdate(manual = false) {
   if (!appInfo) return;
   try {
-    const r = await fetch('https://api.github.com/repos/Semmellow/mikfx/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    const r = await fetch('https://api.github.com/repos/Semmellow/micdeck/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error(String(r.status));
     const u = findUpdate(await r.json(), appInfo.version, platform, appInfo.arch);
     if (u && (manual || state.dismissedUpdate !== u.version)) { pendingUpdate = u; showUpdate(u); }

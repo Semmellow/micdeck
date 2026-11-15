@@ -1,4 +1,4 @@
-# MikFX — tasarım (onaylandı 2026-11-15)
+# MicDeck — tasarım (onaylandı 2026-11-15)
 
 **Amaç:** OBS mikrofon filtrelerini OBS dışında (Discord, kayıt, her yer) gerçek zamanlı kullanmak. macOS + Windows.
 

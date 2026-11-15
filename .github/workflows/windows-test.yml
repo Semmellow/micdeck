@@ -21,7 +21,7 @@ jobs:
         run: |
           $setup = Get-Item "dist\*.exe" | Select-Object -First 1
           Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
-          Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter MikFX.exe | Select-Object FullName
+          Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter MicDeck.exe | Select-Object FullName
       - run: npm install --no-save --no-audit --no-fund playwright-core
       - name: Duman testi
         run: node test/win-smoke.mjs
@@ -33,5 +33,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MikFX-Windows-kurulum
+          name: MicDeck-Windows-kurulum
           path: dist/*.exe

@@ -1,56 +1,56 @@
-# MikFX
+# MicDeck
 
-**OBS Studio's microphone filters, for every app.** MikFX runs your microphone through the same filters you use in OBS (RNNoise noise suppression, noise gate, compressor, limiter, expander, 3-band EQ…) in real time. The cleaned-up audio then goes to Discord, Zoom, Teams, recording apps, and any other app that uses a microphone. It runs on macOS and Windows.
+**OBS Studio's microphone filters, for every app.** MicDeck runs your microphone through the same filters you use in OBS (RNNoise noise suppression, noise gate, compressor, limiter, expander, 3-band EQ…) in real time. The cleaned-up audio then goes to Discord, Zoom, Teams, recording apps, and any other app that uses a microphone. It runs on macOS and Windows.
 
-[Türkçe](README.tr.md) · [**Download**](https://github.com/Semmellow/mikfx/releases/latest)
+[Türkçe](README.tr.md) · [**Download**](https://github.com/Semmellow/micdeck/releases/latest)
 
-![MikFX](docs/screenshot-en.png)
+![MicDeck](docs/screenshot-en.png)
 
 ```
-Microphone ──► MikFX (filter chain) ──► Virtual cable ──► Discord / Zoom / recording / …
+Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Discord / Zoom / recording / …
                                     └──► (optional) your headphones: "Monitor"
 ```
 
 ## Features
 
 - **The same filters as OBS:** Noise Suppression (RNNoise), Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band Equalizer, Gain and Invert Polarity. The algorithms are ported from OBS's own source code, with the same settings, ranges and defaults.
-- **Import from OBS in one click:** MikFX finds your OBS scene collections and copies your mic's filters with their exact settings.
-- **Runs in the background:** closing the window keeps MikFX running in the menu bar (macOS) or system tray (Windows).
+- **Import from OBS in one click:** MicDeck finds your OBS scene collections and copies your mic's filters with their exact settings.
+- **Runs in the background:** closing the window keeps MicDeck running in the menu bar (macOS) or system tray (Windows).
 - **Starts with your computer** (you can turn this off) and opens hidden in the background.
 - **Low CPU and low latency:** filters run on the real-time audio thread and add about 10–20 ms.
-- **Auto setup:** stay quiet for 3 seconds, then speak for 5. MikFX measures your mic and sets the gain, noise gate and compressor for you.
+- **Auto setup:** stay quiet for 3 seconds, then speak for 5. MicDeck measures your mic and sets the gain, noise gate and compressor for you.
 - **Before/after sound test:** record 5 seconds and listen to yourself without and with filters.
 - **Presets:** built-in chains for Discord, streaming and podcasts. Save your own presets, and export them to share with others.
-- **Global hotkeys and mute:** mute your mic for every app at once, or turn the filters off and on, even while MikFX runs in the background. The defaults are Ctrl/⌘+Alt+M and Ctrl/⌘+Alt+B, and you can change them.
-- **Update notifications:** MikFX tells you when a new version is out.
+- **Global hotkeys and mute:** mute your mic for every app at once, or turn the filters off and on, even while MicDeck runs in the background. The defaults are Ctrl/⌘+Alt+M and Ctrl/⌘+Alt+B, and you can change them.
+- **Update notifications:** MicDeck tells you when a new version is out.
 - **Languages:** English and Turkish.
 
 ## Install
 
 ### 1. Install a free virtual audio cable (one time)
 
-MikFX sends the processed audio to a virtual audio device, and your apps use that device as their microphone.
+MicDeck sends the processed audio to a virtual audio device, and your apps use that device as their microphone.
 
-| | Install | MikFX output | Microphone in Discord etc. |
+| | Install | MicDeck output | Microphone in Discord etc. |
 |---|---|---|---|
 | **macOS** | [BlackHole 2ch](https://existential.audio/blackhole/) (or `brew install blackhole-2ch`) | `BlackHole 2ch` | `BlackHole 2ch` |
 | **Windows** | [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (restart your PC afterwards) | `CABLE Input` | `CABLE Output` |
 
-MikFX detects the cable and selects it as the output automatically.
+MicDeck detects the cable and selects it as the output automatically.
 
-### 2. Install MikFX
+### 2. Install MicDeck
 
-Download the latest version from [**Releases**](https://github.com/Semmellow/mikfx/releases/latest).
+Download the latest version from [**Releases**](https://github.com/Semmellow/micdeck/releases/latest).
 
-**macOS:** Download `MikFX-x.y.z-mac-arm64.dmg` (Apple Silicon: M1/M2/M3/M4) or `MikFX-x.y.z-mac-x64.dmg` (Intel). Open it and drag **MikFX** onto **Applications**.
+**macOS:** Download `MicDeck-x.y.z-mac-arm64.dmg` (Apple Silicon: M1/M2/M3/M4) or `MicDeck-x.y.z-mac-x64.dmg` (Intel). Open it and drag **MicDeck** onto **Applications**.
 
 The app is not notarized by Apple, so the first launch is blocked:
 
-1. Open MikFX once and close the warning.
-2. Go to **System Settings → Privacy & Security** and click **Open Anyway** next to MikFX.
+1. Open MicDeck once and close the warning.
+2. Go to **System Settings → Privacy & Security** and click **Open Anyway** next to MicDeck.
 3. Allow microphone access when asked.
 
-**Windows:** Download `MikFX-Setup-x.y.z.exe` and run it. It installs with one click and starts MikFX. The installer is not code-signed, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
+**Windows:** Download `MicDeck-Setup-x.y.z.exe` and run it. It installs with one click and starts MicDeck. The installer is not code-signed, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
 
 ### 3. Set up your apps
 
@@ -61,7 +61,7 @@ The app is not notarized by Apple, so the first launch is blocked:
 ## Usage
 
 - **Add a filter:** the **+** button opens the same filter list as OBS. **−** removes the selected filter, **↑ ↓** reorder, and the checkbox turns a filter on or off. Changes are heard instantly.
-- **Import from OBS:** pick your mic source and press **Replace** (or **Append**). MikFX looks in:
+- **Import from OBS:** pick your mic source and press **Replace** (or **Append**). MicDeck looks in:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`
   - Windows: `%APPDATA%\obs-studio\basic\scenes\`
 
@@ -102,4 +102,4 @@ Pushing a `v*` tag builds both platforms on GitHub Actions and publishes a relea
 
 GPL-2.0-or-later (see [LICENSE](LICENSE)). The filter algorithms follow OBS Studio (GPL-2.0). RNNoise © Xiph.Org Foundation (BSD-3-Clause), WebAssembly build © Jitsi (Apache-2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-MikFX is not affiliated with or endorsed by the OBS Project.
+MicDeck is not affiliated with or endorsed by the OBS Project.

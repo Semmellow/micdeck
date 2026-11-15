@@ -1,4 +1,4 @@
-// MikFX — Electron ana süreç: pencere, sistem tepsisi, arka planda çalışma, açılışta başlatma.
+// MicDeck — Electron ana süreç: pencere, sistem tepsisi, arka planda çalışma, açılışta başlatma.
 const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell, globalShortcut, Notification } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -12,7 +12,7 @@ const ASSETS = path.join(__dirname, '..', 'assets');
 let win = null, tray = null, quitting = false, bypass = false, muted = false;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
-if (process.platform === 'win32') app.setAppUserModelId('com.mikfx.app'); // Windows bildirimleri için
+if (process.platform === 'win32') app.setAppUserModelId('com.micdeck.app'); // Windows bildirimleri için
 app.on('second-instance', () => showWindow());
 
 protocol.registerSchemesAsPrivileged([
@@ -49,6 +49,18 @@ function startedAtLogin() {
   return false;
 }
 
+// Uygulamanın eski adı MikFX'ti: ayarları ve filtre zincirini eski klasörden bir kez taşı
+function migrateFromMikFX() {
+  const dir = app.getPath('userData');
+  const old = path.join(app.getPath('appData'), 'MikFX');
+  const pairs = [['mikfx-state.json', 'micdeck-state.json'], ['settings.json', 'settings.json']];
+  if (!fs.existsSync(old) || fs.existsSync(path.join(dir, 'micdeck-state.json'))) return;
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [from, to] of pairs) {
+    try { if (!fs.existsSync(path.join(dir, to))) fs.copyFileSync(path.join(old, from), path.join(dir, to)); } catch {}
+  }
+}
+
 // İlk çalıştırmada açılışta başlatmayı etkinleştir (kullanıcı sonradan kapatabilir).
 // Sonraki açılışlarda kayıtlı tercih sistemle uyuşmuyorsa (ör. güncelleme sonrası) yeniden uygula.
 function firstRunSetup() {
@@ -79,7 +91,7 @@ function obsCollections() {
 function createWindow(show) {
   win = new BrowserWindow({
     width: 980, height: 660, minWidth: 760, minHeight: 520, show: false,
-    title: 'MikFX', backgroundColor: '#15161a', autoHideMenuBar: true,
+    title: 'MicDeck', backgroundColor: '#15161a', autoHideMenuBar: true,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -88,7 +100,7 @@ function createWindow(show) {
       autoplayPolicy: 'no-user-gesture-required',
     },
   });
-  win.loadURL('app://mikfx/index.html');
+  win.loadURL('app://micdeck/index.html');
   win.once('ready-to-show', () => { if (show) showWindow(); });
   win.on('close', (e) => {
     if (quitting) return;
@@ -120,8 +132,8 @@ function trayIcon() {
 
 // Tepsi menüsü metinleri; dil arayüzden bildirilir, o zamana kadar sistem dili kullanılır
 const TRAY = {
-  tr: { show: 'MikFX\'i göster', mute: 'Mikrofonu kapat', filters: 'Filtreler açık', autostart: 'Açılışta başlat', quit: 'Çıkış', on: 'MikFX — filtreler açık', off: 'MikFX — filtreler kapalı', muted: 'MikFX — mikrofon kapalı' },
-  en: { show: 'Show MikFX', mute: 'Mute microphone', filters: 'Filters on', autostart: 'Start at login', quit: 'Quit', on: 'MikFX — filters on', off: 'MikFX — filters off', muted: 'MikFX — microphone muted' },
+  tr: { show: 'MicDeck\'i göster', mute: 'Mikrofonu kapat', filters: 'Filtreler açık', autostart: 'Açılışta başlat', quit: 'Çıkış', on: 'MicDeck — filtreler açık', off: 'MicDeck — filtreler kapalı', muted: 'MicDeck — mikrofon kapalı' },
+  en: { show: 'Show MicDeck', mute: 'Mute microphone', filters: 'Filters on', autostart: 'Start at login', quit: 'Quit', on: 'MicDeck — filters on', off: 'MicDeck — filters off', muted: 'MicDeck — microphone muted' },
 };
 let lang = 'en';
 
@@ -187,23 +199,24 @@ app.whenReady().then(async () => {
   // Kısayolla değişiklik yapılınca, pencere önde değilse sistem bildirimi göster
   ipcMain.on('notify', (_e, text) => {
     if (win?.isVisible() && win.isFocused()) return;
-    if (Notification.isSupported()) new Notification({ title: 'MikFX', body: text, silent: true }).show();
+    if (Notification.isSupported()) new Notification({ title: 'MicDeck', body: text, silent: true }).show();
   });
 
   // Yalnızca proje sayfası ve sürüm dosyaları dışarıda açılabilir
   ipcMain.on('open-external', (_e, url) => {
-    if (/^https:\/\/github\.com\/Semmellow\/mikfx\//.test(url)) shell.openExternal(url);
+    if (/^https:\/\/github\.com\/Semmellow\/micdeck\//.test(url)) shell.openExternal(url);
   });
   lang = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
 
   // Filtre zinciri ve aygıt seçimleri: her değişiklikte diske (atomik) yazılır, zorla kapatmada kaybolmaz
-  const stateFile = path.join(app.getPath('userData'), 'mikfx-state.json');
+  const stateFile = path.join(app.getPath('userData'), 'micdeck-state.json');
   ipcMain.on('state:load', (e) => { try { e.returnValue = fs.readFileSync(stateFile, 'utf8'); } catch { e.returnValue = null; } });
   ipcMain.on('state:save', (_e, json) => {
     if (typeof json !== 'string' || json.length > 1e6) return;
     try { fs.writeFileSync(stateFile + '.tmp', json); fs.renameSync(stateFile + '.tmp', stateFile); } catch (err) { console.error(err); }
   });
 
+  migrateFromMikFX();
   firstRunSetup();
   const hidden = startedAtLogin();
   if (hidden && isMac) app.dock?.hide();

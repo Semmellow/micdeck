@@ -1,56 +1,56 @@
-# MikFX
+# MicDeck
 
-**OBS Studio'nun mikrofon filtreleri, her uygulamada.** MikFX, OBS'te kullandığın filtreleri (RNNoise gürültü bastırma, gürültü kapısı, sıkıştırıcı, sınırlayıcı, genişletici, 3 bantlı EQ…) mikrofonuna gerçek zamanlı uygular. Temizlenmiş ses Discord, Zoom, Teams, kayıt programları ve mikrofon kullanan diğer tüm uygulamalara gider. macOS ve Windows'ta çalışır.
+**OBS Studio'nun mikrofon filtreleri, her uygulamada.** MicDeck, OBS'te kullandığın filtreleri (RNNoise gürültü bastırma, gürültü kapısı, sıkıştırıcı, sınırlayıcı, genişletici, 3 bantlı EQ…) mikrofonuna gerçek zamanlı uygular. Temizlenmiş ses Discord, Zoom, Teams, kayıt programları ve mikrofon kullanan diğer tüm uygulamalara gider. macOS ve Windows'ta çalışır.
 
-[English](README.md) · [**İndir**](https://github.com/Semmellow/mikfx/releases/latest)
+[English](README.md) · [**İndir**](https://github.com/Semmellow/micdeck/releases/latest)
 
-![MikFX](docs/screenshot-tr.png)
+![MicDeck](docs/screenshot-tr.png)
 
 ```
-Mikrofon ──► MikFX (filtre zinciri) ──► Sanal kablo ──► Discord / Zoom / kayıt / …
+Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Discord / Zoom / kayıt / …
                                     └──► (isteğe bağlı) kulaklık: "Kendini dinle"
 ```
 
 ## Özellikler
 
 - **OBS'teki filtrelerin aynısı:** Gürültü Bastırma (RNNoise), Gürültü Kapısı, Sıkıştırıcı, Sınırlayıcı, Genişletici, Yukarı Doğru Sıkıştırıcı, 3 Bantlı Ekolayzır, Kazanç ve Polariteyi Ters Çevir. Algoritmalar OBS'in kendi kaynak kodundan taşındı; ayarlar, aralıklar ve varsayılanlar da OBS'tekiyle aynı.
-- **OBS'ten tek tıkla içe aktarma:** MikFX, OBS'teki sahne koleksiyonlarını bulur ve mikrofonundaki filtreleri ayarlarıyla birlikte birebir alır.
+- **OBS'ten tek tıkla içe aktarma:** MicDeck, OBS'teki sahne koleksiyonlarını bulur ve mikrofonundaki filtreleri ayarlarıyla birlikte birebir alır.
 - **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows) çalışmaya devam eder.
 - **Bilgisayarla birlikte başlar** (istersen kapatabilirsin) ve arka planda, pencere açmadan açılır.
 - **Düşük CPU ve düşük gecikme:** Filtreler gerçek zamanlı ses iş parçacığında çalışır ve yaklaşık 10–20 ms gecikme ekler.
-- **Otomatik ayarla:** 3 saniye sessiz kal, 5 saniye konuş. MikFX mikrofonunu ölçer ve kazancı, gürültü kapısını ve sıkıştırıcıyı senin için ayarlar.
+- **Otomatik ayarla:** 3 saniye sessiz kal, 5 saniye konuş. MicDeck mikrofonunu ölçer ve kazancı, gürültü kapısını ve sıkıştırıcıyı senin için ayarlar.
 - **Önce/sonra ses testi:** 5 saniye kayıt al ve sesini filtresiz ve filtreli olarak dinle.
 - **Ön ayarlar:** Discord, yayın ve podcast için hazır filtre zincirleri. Kendi ön ayarlarını kaydedebilir, dışa aktarıp başkalarıyla paylaşabilirsin.
-- **Genel kısayollar ve sessize alma:** Mikrofonu tüm uygulamalar için aynı anda kapatabilir ya da filtreleri açıp kapatabilirsin; MikFX arka plandayken de çalışır. Varsayılan kısayollar Ctrl/⌘+Alt+M ve Ctrl/⌘+Alt+B, istersen değiştirebilirsin.
-- **Güncelleme bildirimi:** Yeni bir sürüm çıktığında MikFX sana haber verir.
+- **Genel kısayollar ve sessize alma:** Mikrofonu tüm uygulamalar için aynı anda kapatabilir ya da filtreleri açıp kapatabilirsin; MicDeck arka plandayken de çalışır. Varsayılan kısayollar Ctrl/⌘+Alt+M ve Ctrl/⌘+Alt+B, istersen değiştirebilirsin.
+- **Güncelleme bildirimi:** Yeni bir sürüm çıktığında MicDeck sana haber verir.
 - **Diller:** Türkçe ve İngilizce.
 
 ## Kurulum
 
 ### 1. Ücretsiz sanal ses kablosunu kur (bir kez)
 
-MikFX işlenmiş sesi sanal bir ses aygıtına gönderir. Uygulamaların da bu aygıtı mikrofon olarak kullanır.
+MicDeck işlenmiş sesi sanal bir ses aygıtına gönderir. Uygulamaların da bu aygıtı mikrofon olarak kullanır.
 
-| | Kurulacak | MikFX çıkışı | Discord vb.'de mikrofon |
+| | Kurulacak | MicDeck çıkışı | Discord vb.'de mikrofon |
 |---|---|---|---|
 | **macOS** | [BlackHole 2ch](https://existential.audio/blackhole/) (veya `brew install blackhole-2ch`) | `BlackHole 2ch` | `BlackHole 2ch` |
 | **Windows** | [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (kurulumdan sonra bilgisayarı yeniden başlat) | `CABLE Input` | `CABLE Output` |
 
-MikFX kabloyu kendisi bulur ve çıkış olarak seçer.
+MicDeck kabloyu kendisi bulur ve çıkış olarak seçer.
 
-### 2. MikFX'i kur
+### 2. MicDeck'i kur
 
-En son sürümü [**Releases**](https://github.com/Semmellow/mikfx/releases/latest) sayfasından indir.
+En son sürümü [**Releases**](https://github.com/Semmellow/micdeck/releases/latest) sayfasından indir.
 
-**macOS:** `MikFX-x.y.z-mac-arm64.dmg` (Apple Silicon: M1/M2/M3/M4) ya da `MikFX-x.y.z-mac-x64.dmg` (Intel) dosyasını indir. Dosyayı aç ve **MikFX**'i **Applications (Uygulamalar)** klasörüne sürükle.
+**macOS:** `MicDeck-x.y.z-mac-arm64.dmg` (Apple Silicon: M1/M2/M3/M4) ya da `MicDeck-x.y.z-mac-x64.dmg` (Intel) dosyasını indir. Dosyayı aç ve **MicDeck**'i **Applications (Uygulamalar)** klasörüne sürükle.
 
 Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk açılış engellenir:
 
-1. MikFX'i bir kez açmayı dene ve çıkan uyarıyı kapat.
-2. **Sistem Ayarları → Gizlilik ve Güvenlik** bölümüne git ve MikFX'in yanındaki **Yine de Aç**'a tıkla.
+1. MicDeck'i bir kez açmayı dene ve çıkan uyarıyı kapat.
+2. **Sistem Ayarları → Gizlilik ve Güvenlik** bölümüne git ve MicDeck'in yanındaki **Yine de Aç**'a tıkla.
 3. Mikrofon izni istendiğinde izin ver.
 
-**Windows:** `MikFX-Setup-x.y.z.exe` dosyasını indirip çalıştır. Tek tıkla kurulur ve MikFX'i açar. Kurulum dosyası dijital olarak imzalı olmadığı için Windows SmartScreen uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**'a tıkla.
+**Windows:** `MicDeck-Setup-x.y.z.exe` dosyasını indirip çalıştır. Tek tıkla kurulur ve MicDeck'i açar. Kurulum dosyası dijital olarak imzalı olmadığı için Windows SmartScreen uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**'a tıkla.
 
 ### 3. Uygulamalarını ayarla
 
@@ -61,7 +61,7 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
 ## Kullanım
 
 - **Filtre ekleme:** **+** düğmesi OBS'teki filtre listesinin aynısını açar. **−** seçili filtreyi kaldırır, **↑ ↓** sırayı değiştirir, kutucuk filtreyi açıp kapatır. Değişiklikler anında duyulur.
-- **OBS'ten içe aktarma:** Mikrofon kaynağını seç ve **Değiştir**'e (veya **Sona ekle**'ye) bas. MikFX şu klasörlere bakar:
+- **OBS'ten içe aktarma:** Mikrofon kaynağını seç ve **Değiştir**'e (veya **Sona ekle**'ye) bas. MicDeck şu klasörlere bakar:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`
   - Windows: `%APPDATA%\obs-studio\basic\scenes\`
 
@@ -88,4 +88,4 @@ npm run dist:win     # Windows'ta → dist/*.exe
 
 GPL-2.0-or-later ([LICENSE](LICENSE)). Filtre algoritmaları OBS Studio'yu (GPL-2.0) izler. RNNoise © Xiph.Org Foundation (BSD-3-Clause), WebAssembly derlemesi © Jitsi (Apache-2.0). Ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bak.
 
-MikFX'in OBS Project ile bir bağlantısı yoktur ve OBS Project tarafından desteklenmez.
+MicDeck'in OBS Project ile bir bağlantısı yoktur ve OBS Project tarafından desteklenmez.

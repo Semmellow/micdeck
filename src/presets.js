@@ -1,4 +1,4 @@
-// Ön ayarlar: hazır filtre zincirleri + kullanıcının kaydettikleri. Dışa/içe aktarma dosya biçimi: { mikfx: 1, name, chain }.
+// Ön ayarlar: hazır filtre zincirleri + kullanıcının kaydettikleri. Dışa/içe aktarma dosya biçimi: { micdeck: 1, name, chain }.
 import { FILTER_TYPES, makeFilter } from './filters.js';
 
 const f = (type, params) => makeFilter(type, undefined, params);
@@ -38,7 +38,7 @@ export const BUILTIN_PRESETS = [
 
 export function exportPreset(name, chain) {
   return JSON.stringify({
-    mikfx: 1, name,
+    micdeck: 1, name,
     chain: chain.map(({ type, name: n, enabled, params }) => ({ type, name: n, enabled, params })),
   }, null, 2);
 }
@@ -46,7 +46,7 @@ export function exportPreset(name, chain) {
 // Geçersiz dosyada hata fırlatır. Bilinmeyen filtre türleri atlanır, ayarlar varsayılanlarla tamamlanır.
 export function parsePreset(text) {
   const d = typeof text === 'string' ? JSON.parse(text) : text;
-  if (!d || d.mikfx !== 1 || !Array.isArray(d.chain)) throw new Error('not a MikFX preset');
+  if (!d || (d.micdeck !== 1 && d.mikfx !== 1) || !Array.isArray(d.chain)) throw new Error('not a MicDeck preset'); // mikfx: eski ad
   const chain = d.chain
     .filter((x) => x && FILTER_TYPES[x.type])
     .map((x) => {
