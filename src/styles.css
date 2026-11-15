@@ -104,3 +104,33 @@ code { font-family: var(--mono); background: var(--panel2); padding: 1px 5px; bo
 .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #2a2d36; border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; box-shadow: 0 8px 24px #0008; max-width: 80vw; }
 .toast.bad { border-color: var(--bad); }
 select.lang { width: auto; padding: 5px 6px; font-size: 12px; }
+.icon-btn { padding: 6px 9px; }
+#muteBtn { border-color: #2f6b45; color: var(--ok); }
+#muteBtn[aria-pressed="true"] { border-color: var(--bad); color: #fff; background: #7f1d1d; }
+.update { margin: 10px 14px 0; padding: 8px 12px; border: 1px solid #1f5135; background: #13261b; border-radius: 6px; display: flex; gap: 12px; align-items: center; }
+.update span { flex: 1; }
+.list-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.list-head h2 { border: 0; flex: 1; padding-right: 0; }
+.preset-sel { width: 120px; padding: 3px 4px; font-size: 12px; }
+.list-head .icon { width: 26px; height: 26px; font-size: 13px; }
+.meter.big { height: 14px; margin: 10px 0; }
+.cal-step { font-size: 15px; min-height: 44px; }
+.cal-step b { color: var(--accent); }
+#calResult table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+#calResult td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+#calResult td:last-child { text-align: right; font-family: var(--mono); }
+.test-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.btn:disabled { opacity: .45; cursor: default; }
+#testRec.rec { border-color: var(--bad); color: var(--bad); }
+.pre-save { display: flex; gap: 8px; }
+.pre-save input, .hk-input { flex: 1; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.pre-list { list-style: none; padding: 0; margin: 12px 0 0; max-height: 220px; overflow: auto; }
+.pre-list li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.pre-list li span { flex: 1; }
+.pre-list .tag { margin: 0; }
+dialog h4 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.set-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.set-row.hk span { width: 170px; }
+.hk-input { font-family: var(--mono); cursor: pointer; text-align: center; max-width: 220px; }
+.hk-input:focus { outline: 1px solid var(--accent); }
+.small { font-size: 12px; }

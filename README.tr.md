@@ -18,6 +18,11 @@ Mikrofon ──► MikFX (filtre zinciri) ──► Sanal kablo ──► Discor
 - **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows) çalışmaya devam eder.
 - **Bilgisayarla birlikte başlar** (istersen kapatabilirsin) ve arka planda, pencere açmadan açılır.
 - **Düşük CPU ve düşük gecikme:** Filtreler gerçek zamanlı ses iş parçacığında çalışır ve yaklaşık 10–20 ms gecikme ekler.
+- **Otomatik ayarla:** 3 saniye sessiz kal, 5 saniye konuş. MikFX mikrofonunu ölçer ve kazancı, gürültü kapısını ve sıkıştırıcıyı senin için ayarlar.
+- **Önce/sonra ses testi:** 5 saniye kayıt al ve sesini filtresiz ve filtreli olarak dinle.
+- **Ön ayarlar:** Discord, yayın ve podcast için hazır filtre zincirleri. Kendi ön ayarlarını kaydedebilir, dışa aktarıp başkalarıyla paylaşabilirsin.
+- **Genel kısayollar ve sessize alma:** Mikrofonu tüm uygulamalar için aynı anda kapatabilir ya da filtreleri açıp kapatabilirsin; MikFX arka plandayken de çalışır. Varsayılan kısayollar Ctrl/⌘+Alt+M ve Ctrl/⌘+Alt+B, istersen değiştirebilirsin.
+- **Güncelleme bildirimi:** Yeni bir sürüm çıktığında MikFX sana haber verir.
 - **Diller:** Türkçe ve İngilizce.
 
 ## Kurulum
@@ -63,7 +68,7 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
   İstersen bir sahne koleksiyonu `.json` dosyasını elle de seçebilirsin.
 - **Filtreler: AÇIK/KAPALI:** Tüm zinciri tek tıkla devre dışı bırakır, böylece önceki ve sonraki sesi karşılaştırabilirsin.
 - **Kendini dinle:** İşlenmiş sesi kulaklığından çalar.
-- **Mikrofonun kısık mı?** Gürültü kapısı sesini kesiyorsa kapının *Açılma/Kapanma Eşiği*'ni düşür ya da sistem ses ayarlarından giriş seviyesini artır.
+- **Mikrofonun kısık mı?** **Otomatik ayarla**'yı kullan. İstersen gürültü kapısının *Açılma/Kapanma Eşiği*'ni elle de düşürebilir ya da sistem ses ayarlarından giriş seviyesini artırabilirsin.
 
 ## Kaynaktan derleme
 

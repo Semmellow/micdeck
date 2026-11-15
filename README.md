@@ -18,6 +18,11 @@ Microphone ──► MikFX (filter chain) ──► Virtual cable ──► Disc
 - **Runs in the background:** closing the window keeps MikFX running in the menu bar (macOS) or system tray (Windows).
 - **Starts with your computer** (you can turn this off) and opens hidden in the background.
 - **Low CPU and low latency:** filters run on the real-time audio thread and add about 10–20 ms.
+- **Auto setup:** stay quiet for 3 seconds, then speak for 5. MikFX measures your mic and sets the gain, noise gate and compressor for you.
+- **Before/after sound test:** record 5 seconds and listen to yourself without and with filters.
+- **Presets:** built-in chains for Discord, streaming and podcasts. Save your own presets, and export them to share with others.
+- **Global hotkeys and mute:** mute your mic for every app at once, or turn the filters off and on, even while MikFX runs in the background. The defaults are Ctrl/⌘+Alt+M and Ctrl/⌘+Alt+B, and you can change them.
+- **Update notifications:** MikFX tells you when a new version is out.
 - **Languages:** English and Turkish.
 
 ## Install
@@ -63,7 +68,7 @@ The app is not notarized by Apple, so the first launch is blocked:
   You can also choose a scene collection `.json` file by hand.
 - **Filters: ON/OFF:** bypasses the whole chain, so you can compare before and after.
 - **Monitor:** plays the processed audio to your headphones.
-- **Quiet microphone?** If the gate cuts your voice, lower the Noise Gate's *Open/Close Threshold* or raise the input level in your system sound settings.
+- **Quiet microphone?** Use **Auto setup**. You can also lower the Noise Gate's *Open/Close Threshold* or raise the input level in your system sound settings.
 
 ## OBS compatibility
 

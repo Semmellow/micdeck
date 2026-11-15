@@ -13,7 +13,7 @@
 - **Windows:** run the installer. If SmartScreen appears, click *More info → Run anyway* (the installer is not code-signed).
 
 ### What's included
-RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band EQ, Gain and Invert Polarity (ported from OBS) · one-click import of your OBS filters · runs in the background and starts with your computer · English and Turkish.
+RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band EQ, Gain and Invert Polarity (ported from OBS) · one-click import of your OBS filters · **Auto setup** for your mic · **before/after sound test** · **presets** (built-in, your own, shareable) · **global hotkeys** to mute or toggle filters · update notifications · runs in the background and starts with your computer · English and Turkish.
 
 ---
 

@@ -121,11 +121,42 @@ try {
   await page.selectOption('#langSel', 'en');
   await page.screenshot({ path: path.join(out, '2-filtreler.png') });
 
+  // v1.2: sessize alma, genel kısayol, ses testi, ön ayar, sürüm bilgisi
+  const outVals = async (n = 20) => { const v = new Set(); for (let i = 0; i < n; i++) { v.add(await page.textContent('#outDb')); await sleep(60); } return [...v]; };
+  await page.click('#muteBtn'); await sleep(300);
+  const mv = await outVals();
+  check('Sessize alma: çıkış sessiz', mv.length === 1 && mv[0] === '-∞', mv.join(','));
+  await page.click('#muteBtn'); await sleep(1500);
+  check('Sessizden çıkınca ses geliyor', (await outVals()).some((x) => x !== '-∞'));
+  // Ctrl+Alt+M: gerçek tuş basımı (SendKeys) ile genel kısayol
+  try {
+    execSync('powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(\'^%m\')"', { stdio: 'ignore' });
+    await page.waitForFunction(() => document.getElementById('muteBtn').getAttribute('aria-pressed') === 'true', null, { timeout: 4000 });
+    check('Genel kısayol (Ctrl+Alt+M) mikrofonu kapatıyor', true);
+    execSync('powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait(\'^%m\')"', { stdio: 'ignore' });
+    await page.waitForFunction(() => document.getElementById('muteBtn').getAttribute('aria-pressed') === 'false', null, { timeout: 4000 });
+  } catch (e) { check('Genel kısayol (Ctrl+Alt+M) mikrofonu kapatıyor', false, e.message.split('\n')[0]); }
+  await page.click('#testBtn'); await page.click('#testRec');
+  await page.waitForFunction(() => !document.getElementById('testPlayOut').disabled, null, { timeout: 9000 }).catch(() => {});
+  check('Ses testi kaydı', !(await page.isDisabled('#testPlayOut')), await page.textContent('#testLevels'));
+  await page.click('#testClose');
+  await page.selectOption('#presetSel', 'builtin:chat');
+  const pt = await page.$$eval('#filterList li', (els) => els.map((e) => e.dataset.type).join(','));
+  check('Hazır ön ayar', pt === 'noise_suppress_filter_v2,noise_gate_filter,compressor_filter,limiter_filter', pt);
+  const ver = await page.textContent('#versionText');
+  check('Sürüm bilgisi (preload)', /MikFX \d+\.\d+\.\d+/.test(ver), ver);
+  await page.click('#settingsBtn'); await page.click('#checkNow');
+  await page.waitForSelector('#toast:not([hidden]), #updateBar:not([hidden])', { timeout: 15000 }).catch(() => {});
+  console.log('INFO  Güncelleme denetimi:', await page.textContent('#toast'));
+  await page.screenshot({ path: path.join(out, '4-ayarlar.png') });
+  await page.click('#settingsClose');
+  await page.click('#addBtn'); await page.click('#addMenu button[data-type="basic_eq_filter"]');
+
   // açılışta başlatma
   let run = '';
   try { run = execSync('reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', { encoding: 'utf8' }); } catch {}
   check('Açılışta başlatma kaydı (Run anahtarı)', /MikFX/i.test(run) && /--hidden/.test(run), run.split('\n').filter((l) => /mikfx/i.test(l)).join(' ').trim());
-  check('Arayüzde "Açılışta başlat" işaretli', await page.isChecked('#autostart'));
+  check('Arayüzde "Açılışta başlat" işaretli', await page.$eval('#autostart', (e) => e.checked));
 
   // pencereyi kapat -> uygulama arka planda çalışmaya devam etmeli
   closeWindowNative(); // kullanıcının X düğmesine basması gibi (WM_CLOSE)

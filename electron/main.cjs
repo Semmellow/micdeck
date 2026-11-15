@@ -1,5 +1,5 @@
 // MikFX — Electron ana süreç: pencere, sistem tepsisi, arka planda çalışma, açılışta başlatma.
-const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell, globalShortcut, Notification } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -9,9 +9,10 @@ const isWin = process.platform === 'win32';
 const SRC = path.join(__dirname, '..', 'src');
 const ASSETS = path.join(__dirname, '..', 'assets');
 
-let win = null, tray = null, quitting = false, bypass = false;
+let win = null, tray = null, quitting = false, bypass = false, muted = false;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+if (process.platform === 'win32') app.setAppUserModelId('com.mikfx.app'); // Windows bildirimleri için
 app.on('second-instance', () => showWindow());
 
 protocol.registerSchemesAsPrivileged([
@@ -111,17 +112,18 @@ function trayIcon() {
 
 // Tepsi menüsü metinleri; dil arayüzden bildirilir, o zamana kadar sistem dili kullanılır
 const TRAY = {
-  tr: { show: 'MikFX\'i göster', filters: 'Filtreler açık', autostart: 'Açılışta başlat', quit: 'Çıkış', on: 'MikFX — filtreler açık', off: 'MikFX — filtreler kapalı' },
-  en: { show: 'Show MikFX', filters: 'Filters on', autostart: 'Start at login', quit: 'Quit', on: 'MikFX — filters on', off: 'MikFX — filters off' },
+  tr: { show: 'MikFX\'i göster', mute: 'Mikrofonu kapat', filters: 'Filtreler açık', autostart: 'Açılışta başlat', quit: 'Çıkış', on: 'MikFX — filtreler açık', off: 'MikFX — filtreler kapalı', muted: 'MikFX — mikrofon kapalı' },
+  en: { show: 'Show MikFX', mute: 'Mute microphone', filters: 'Filters on', autostart: 'Start at login', quit: 'Quit', on: 'MikFX — filters on', off: 'MikFX — filters off', muted: 'MikFX — microphone muted' },
 };
 let lang = 'en';
 
 function buildTrayMenu() {
   if (!tray) return;
   const s = TRAY[lang] || TRAY.en;
-  tray.setToolTip(bypass ? s.off : s.on);
+  tray.setToolTip(muted ? s.muted : bypass ? s.off : s.on);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: s.show, click: showWindow },
+    { label: s.mute, type: 'checkbox', checked: muted, click: () => win?.webContents.send('toggle-mute') },
     { label: s.filters, type: 'checkbox', checked: !bypass, click: () => win?.webContents.send('toggle-bypass') },
     { label: s.autostart, type: 'checkbox', checked: getAutostart(), click: (i) => setAutostart(i.checked) },
     { type: 'separator' },
@@ -159,6 +161,31 @@ app.whenReady().then(async () => {
   ipcMain.handle('obs:collections', () => obsCollections());
   ipcMain.on('bypass:state', (_e, v) => { bypass = !!v; buildTrayMenu(); });
   ipcMain.on('lang:set', (_e, l) => { if (TRAY[l]) { lang = l; buildTrayMenu(); } });
+  ipcMain.on('mute:state', (_e, v) => { muted = !!v; buildTrayMenu(); });
+  ipcMain.on('app:info', (e) => { e.returnValue = { version: app.getVersion(), arch: process.arch }; });
+
+  // Genel kısayollar: uygulama arka plandayken de çalışır. Döner: { eylem: kaydedildi mi }
+  ipcMain.handle('hotkeys:set', (_e, keys) => {
+    globalShortcut.unregisterAll();
+    const result = {};
+    for (const [action, accel] of Object.entries(keys || {})) {
+      if (!accel || !['mute', 'bypass'].includes(action)) continue;
+      try { result[action] = globalShortcut.register(accel, () => win?.webContents.send('hotkey', action)); }
+      catch { result[action] = false; }
+    }
+    return result;
+  });
+
+  // Kısayolla değişiklik yapılınca, pencere önde değilse sistem bildirimi göster
+  ipcMain.on('notify', (_e, text) => {
+    if (win?.isVisible() && win.isFocused()) return;
+    if (Notification.isSupported()) new Notification({ title: 'MikFX', body: text, silent: true }).show();
+  });
+
+  // Yalnızca proje sayfası ve sürüm dosyaları dışarıda açılabilir
+  ipcMain.on('open-external', (_e, url) => {
+    if (/^https:\/\/github\.com\/Semmellow\/mikfx\//.test(url)) shell.openExternal(url);
+  });
   lang = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
 
   // Filtre zinciri ve aygıt seçimleri: her değişiklikte diske (atomik) yazılır, zorla kapatmada kaybolmaz
@@ -181,4 +208,5 @@ app.whenReady().then(async () => {
 
 app.on('activate', () => showWindow()); // macOS: Dock simgesine tıklanınca
 app.on('before-quit', () => { quitting = true; });
+app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => {}); // pencere kapansa da tepside çalışmaya devam

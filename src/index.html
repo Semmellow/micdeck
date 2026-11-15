@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:">
   <title>MikFX</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -10,14 +10,21 @@
   <header class="top">
     <div class="brand"><span class="dot" id="statusDot"></span><b>MikFX</b><span class="status" id="statusText"></span></div>
     <div class="top-actions">
-      <label class="switch" id="autostartWrap" data-i18n-title="top.autostartTip" hidden>
-        <input type="checkbox" id="autostart"><span data-i18n="top.autostart"></span>
-      </label>
+      <button class="btn" id="muteBtn" aria-pressed="false"></button>
+      <button class="btn ghost" id="calibBtn" data-i18n="cal.button" data-i18n-title="cal.tip"></button>
+      <button class="btn ghost" id="testBtn" data-i18n="test.button" data-i18n-title="test.tip"></button>
       <select id="langSel" class="lang" data-i18n-title="top.lang"></select>
       <button class="btn ghost" id="helpBtn" data-i18n="top.help"></button>
+      <button class="btn ghost icon-btn" id="settingsBtn" data-i18n-title="set.title">⚙</button>
       <button class="btn" id="bypassBtn" aria-pressed="false"></button>
     </div>
   </header>
+
+  <div class="update" id="updateBar" hidden>
+    <span id="updateText"></span>
+    <button class="btn small" id="updateGet" data-i18n="upd.download"></button>
+    <button class="link" id="updateLater" data-i18n="upd.later"></button>
+  </div>
 
   <section class="io">
     <div class="field">
@@ -43,7 +50,11 @@
 
   <main class="rack">
     <section class="list-panel">
-      <h2 data-i18n="list.title"></h2>
+      <div class="list-head">
+        <h2 data-i18n="list.title"></h2>
+        <select id="presetSel" class="preset-sel" data-i18n-title="pre.load"></select>
+        <button class="icon" id="presetBtn" data-i18n-title="pre.manage">☰</button>
+      </div>
       <ul id="filterList" class="filter-list"></ul>
       <div class="empty" id="emptyHint" data-i18n-html="list.empty"></div>
       <div class="toolbar">
@@ -74,6 +85,63 @@
     <h3 data-i18n="help.title"></h3>
     <ol id="helpSteps"></ol>
     <div class="dlg-actions"><button class="btn small" id="helpClose" data-i18n="help.ok"></button></div>
+  </dialog>
+
+  <dialog id="calibDlg">
+    <h3 data-i18n="cal.title"></h3>
+    <div class="cal-step" id="calStep"></div>
+    <div class="meter big"><div class="bar" id="calBar"></div></div>
+    <div id="calResult"></div>
+    <div class="dlg-actions">
+      <button class="btn small ghost" id="calCancel" data-i18n="common.cancel"></button>
+      <button class="btn small" id="calGo"></button>
+    </div>
+  </dialog>
+
+  <dialog id="testDlg">
+    <h3 data-i18n="test.title"></h3>
+    <p class="muted" id="testInfo"></p>
+    <div class="test-row">
+      <button class="btn" id="testRec"></button>
+      <button class="btn" id="testPlayRaw" data-i18n="test.playRaw" disabled></button>
+      <button class="btn" id="testPlayOut" data-i18n="test.playOut" disabled></button>
+      <button class="btn ghost" id="testStop" data-i18n="test.stop" disabled></button>
+    </div>
+    <p class="muted" id="testLevels"></p>
+    <div class="dlg-actions"><button class="btn small" id="testClose" data-i18n="imp.close"></button></div>
+  </dialog>
+
+  <dialog id="presetDlg">
+    <h3 data-i18n="pre.title"></h3>
+    <div class="pre-save">
+      <input id="presetName" type="text" maxlength="60" data-i18n-placeholder="pre.namePh">
+      <button class="btn small" id="presetSave" data-i18n="pre.save"></button>
+    </div>
+    <ul class="pre-list" id="presetList"></ul>
+    <div class="dlg-actions">
+      <button class="btn small ghost" id="presetExport" data-i18n="pre.export"></button>
+      <label class="btn small ghost"><span data-i18n="pre.import"></span><input type="file" id="presetFile" accept=".json" hidden></label>
+      <button class="btn small" id="presetClose" data-i18n="imp.close"></button>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDlg">
+    <h3 data-i18n="set.title"></h3>
+    <div class="set-row" id="autostartWrap" hidden>
+      <label class="switch"><input type="checkbox" id="autostart"><span data-i18n="top.autostart"></span></label>
+    </div>
+    <h4 data-i18n="set.hotkeys"></h4>
+    <p class="muted small" data-i18n="set.hotkeysTip"></p>
+    <div class="set-row hk"><span data-i18n="set.hkMute"></span><input id="hkMute" class="hk-input" readonly><button class="link" data-clear="hkMute" data-i18n="set.clear"></button></div>
+    <div class="set-row hk"><span data-i18n="set.hkBypass"></span><input id="hkBypass" class="hk-input" readonly><button class="link" data-clear="hkBypass" data-i18n="set.clear"></button></div>
+    <p class="err-msg" id="hkError"></p>
+    <h4 data-i18n="set.updates"></h4>
+    <div class="set-row">
+      <label class="switch"><input type="checkbox" id="autoUpdate"><span data-i18n="set.autoUpdate"></span></label>
+      <button class="btn small ghost" id="checkNow" data-i18n="set.checkNow"></button>
+    </div>
+    <p class="muted small" id="versionText"></p>
+    <div class="dlg-actions"><button class="btn small" id="settingsClose" data-i18n="help.ok"></button></div>
   </dialog>
 
   <div class="toast" id="toast" hidden></div>

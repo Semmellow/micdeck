@@ -12,11 +12,18 @@ class MikfxProcessor extends AudioWorkletProcessor {
     super();
     this.chain = [];
     this.bypass = false;
+    this.mute = false;
+    this.rec = null; // { raw, out, pos } — önce/sonra ses testi kaydı
     this.n = 0; this.inPk = 0; this.outPk = 0;
     this.port.onmessage = (e) => {
       const m = e.data;
       if (m.type === 'chain') this.setChain(m.chain);
       else if (m.type === 'bypass') this.bypass = !!m.value;
+      else if (m.type === 'mute') this.mute = !!m.value;
+      else if (m.type === 'record') {
+        const n = Math.round(Math.min(Math.max(m.seconds || 5, 1), 15) * sampleRate);
+        this.rec = { raw: new Float32Array(n), out: new Float32Array(n), pos: 0 };
+      }
     };
     this.port.postMessage({ type: 'ready', rnnoise: !!wasm, wasmError });
   }
@@ -49,6 +56,8 @@ class MikfxProcessor extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const inp = inputs[0], out = outputs[0], buf = out[0];
     if (inp && inp.length) buf.set(inp[0]); else buf.fill(0);
+    const rec = this.rec;
+    if (rec) rec.raw.set(buf.subarray(0, Math.min(buf.length, rec.raw.length - rec.pos)), rec.pos);
 
     let pk = 0;
     for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
@@ -62,6 +71,16 @@ class MikfxProcessor extends AudioWorkletProcessor {
       if (!(v === v)) buf[i] = 0; // NaN koruması
       const a = Math.abs(buf[i]); if (a > pk) pk = a;
     }
+    if (rec) {
+      const k = Math.min(buf.length, rec.out.length - rec.pos);
+      rec.out.set(buf.subarray(0, k), rec.pos);
+      rec.pos += k;
+      if (rec.pos >= rec.out.length) {
+        this.port.postMessage({ type: 'recorded', raw: rec.raw, out: rec.out, sampleRate }, [rec.raw.buffer, rec.out.buffer]);
+        this.rec = null;
+      }
+    }
+    if (this.mute) { buf.fill(0); pk = 0; } // sessize alındı: hiçbir uygulamaya ses gitmez
     if (pk > this.outPk) this.outPk = pk;
     for (let ch = 1; ch < out.length; ch++) out[ch].set(buf);
 

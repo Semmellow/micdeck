@@ -1,6 +1,9 @@
 import { FILTER_TYPES, ADD_MENU_ORDER, makeFilter, defaultParams, uniqueName, typeName, translateDefaultName } from './filters.js';
 import { parseObsCollection } from './obs-import.js';
 import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
+import { analyzeCalibration, applyCalibration } from './calibrate.js';
+import { BUILTIN_PRESETS, exportPreset, parsePreset, cloneChain } from './presets.js';
+import { findUpdate } from './update.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = window.mikfx || null; // Electron preload köprüsü (tarayıcıda yok)
@@ -15,8 +18,15 @@ const DEFAULT_CHAIN = () => [
 ];
 
 const state = loadState();
+state.presets ??= [];
+state.hotkeys ??= { mute: 'CommandOrControl+Alt+M', bypass: 'CommandOrControl+Alt+B' };
+state.autoUpdate ??= true;
 setLang(state.lang || detectLang());
+const appInfo = bridge?.appInfo?.() || null; // { version, arch }
 let ctx = null, node = null, stream = null, starting = null;
+let muted = false; // bilerek kaydedilmez: uygulama her açılışta mikrofon açık başlar
+let calib = null;  // otomatik ayar sırasında toplanan ölçümler
+let testRec = null, testPlayer = null;
 const gr = {}, filterErrors = {};
 
 // Electron'da ayarlar ana süreç üzerinden dosyaya yazılır; tarayıcıda localStorage kullanılır
@@ -67,7 +77,7 @@ async function start() {
     await refreshDevices();
     await applyOutput();
     await applyMonitor();
-    sendChain(); sendBypass();
+    sendChain(); sendBypass(); node.port.postMessage({ type: 'mute', value: muted });
     if (ctx.state !== 'running') await ctx.resume();
     setStatus('app.running', 'on', 'running');
   })();
@@ -106,6 +116,7 @@ const sendBypass = () => node?.port.postMessage({ type: 'bypass', value: state.b
 function onWorkletMessage({ data: m }) {
   if (m.type === 'meter') {
     setMeter('in', m.in); setMeter('out', m.out);
+    if (calib?.collect) { calib[calib.collect].push(m.in); $('calBar').style.width = dbPct(m.in) + '%'; }
     Object.assign(gr, m.gr);
     for (const li of $('filterList').children) {
       const v = m.gr[li.dataset.id];
@@ -116,13 +127,16 @@ function onWorkletMessage({ data: m }) {
     for (const e of m.errors) filterErrors[e.id] = e.message;
     if (m.errors.length) toast(t('toast.filterErr', { msg: m.errors[0].message }), true);
     renderList(); renderProps();
+  } else if (m.type === 'recorded') {
+    onRecorded(m);
   } else if (m.type === 'ready' && !m.rnnoise) {
     toast(t('toast.rnnoiseErr', { msg: m.wasmError }), true);
   }
 }
 
+const dbPct = (db) => (Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 60) / 60)) * 100 : 0);
 function setMeter(which, db) {
-  const pct = Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 60) / 60)) * 100 : 0;
+  const pct = dbPct(db);
   const bar = $(which + 'Bar');
   bar.style.width = pct + '%';
   bar.style.setProperty('--w', bar.parentElement.clientWidth + 'px');
@@ -320,12 +334,18 @@ function applyLang(lang) {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
   for (const b of $('addMenu').children) b.textContent = typeName(b.dataset.type);
   for (const f of state.chain) f.name = translateDefaultName(f);
   fill($('langSel'), LANGS, state.lang);
   setStatus(...lastStatus);
   renderCableText();
   setBypass(state.bypass);
+  setMute(muted, false);
+  renderPresetSel(); renderHotkeys();
+  if (appInfo) $('versionText').textContent = t('set.version', { v: appInfo.version });
+  if (pendingUpdate) showUpdate(pendingUpdate);
+  if (!$('testRec').disabled) $('testRec').textContent = t('test.rec');
   renderList(); renderProps();
   if (ctx) refreshDevices();
   bridge?.reportLang?.(state.lang);
@@ -403,7 +423,338 @@ function wire() {
   }
 }
 
+
+// ---------- Sessize alma ----------
+function setMute(v, notify = true) {
+  muted = !!v;
+  node?.port.postMessage({ type: 'mute', value: muted });
+  const b = $('muteBtn');
+  b.setAttribute('aria-pressed', String(muted));
+  b.textContent = t(muted ? 'top.micOff' : 'top.micOn');
+  b.title = t('top.micTip');
+  bridge?.reportMute?.(muted);
+  if (notify) bridge?.notify?.(t(muted ? 'note.muted' : 'note.unmuted'));
+}
+
+// ---------- Otomatik ayarla ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function countdown(key, secs, collect) {
+  calib.collect = collect;
+  $('calBar').parentElement.hidden = false;
+  for (let n = secs; n > 0 && calib; n--) { $('calStep').innerHTML = t(key, { n }); await sleep(1000); }
+  if (calib) calib.collect = null;
+}
+
+function openCalib() {
+  calib = null;
+  $('calStep').innerHTML = t('cal.intro');
+  $('calResult').replaceChildren();
+  $('calBar').style.width = '0';
+  $('calBar').parentElement.hidden = true;
+  Object.assign($('calGo'), { textContent: t('cal.start'), disabled: false, onclick: runCalib });
+  $('calibDlg').showModal();
+}
+
+async function runCalib() {
+  $('calResult').replaceChildren();
+  if (!node) { $('calResult').innerHTML = `<p class="err-msg">${t('cal.err.engine')}</p>`; return; }
+  calib = { quiet: [], speech: [], collect: null };
+  $('calGo').disabled = true;
+  await countdown('cal.quiet', 3, 'quiet');
+  if (calib) await countdown('cal.speak', 5, 'speech');
+  if (!calib) return; // iptal edildi
+  const r = analyzeCalibration(calib.quiet, calib.speech);
+  calib = null;
+  $('calBar').parentElement.hidden = true;
+  $('calGo').disabled = false;
+  if (!r.ok) {
+    $('calStep').replaceChildren();
+    $('calResult').innerHTML = `<p class="err-msg">${t('cal.err.' + r.reason)}</p>`;
+    Object.assign($('calGo'), { textContent: t('cal.retry'), onclick: runCalib });
+    return;
+  }
+  $('calStep').textContent = t('cal.done');
+  const fmt = (v) => `${Math.round(v)} dB`;
+  const rows = [
+    [t('cal.noise'), fmt(r.noise)], [t('cal.speech'), fmt(r.speech)], [t('cal.gain'), `+${r.gainDb} dB`],
+    [t('cal.gate'), `${r.open} / ${r.close} dB`], [t('cal.comp'), `${r.compThreshold} dB`],
+  ];
+  const table = document.createElement('table');
+  for (const [k, v] of rows) { const tr = table.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; }
+  $('calResult').replaceChildren(table);
+  Object.assign($('calGo'), {
+    textContent: t('cal.apply'),
+    onclick: () => {
+      state.chain = applyCalibration(state.chain, r, { makeFilter, gainName: t('cal.gainName'), gateName: typeName('noise_gate_filter') });
+      commit(); renderProps();
+      $('calibDlg').close();
+      toast(t('cal.applied'));
+    },
+  });
+}
+
+// ---------- Önce / sonra ses testi ----------
+let testTimer;
+function openTest() {
+  $('testInfo').textContent = t('test.info');
+  $('testRec').textContent = t('test.rec');
+  $('testDlg').showModal();
+}
+
+async function startTestRec() {
+  if (!node) return;
+  stopPlayback();
+  testRec = null;
+  $('testPlayRaw').disabled = $('testPlayOut').disabled = true;
+  $('testLevels').textContent = '';
+  node.port.postMessage({ type: 'record', seconds: 5 });
+  const b = $('testRec');
+  b.disabled = true; b.classList.add('rec');
+  clearTimeout(testTimer);
+  testTimer = setTimeout(() => { if (!testRec) resetRecButton(); }, 8000); // motor yeniden başlarsa takılı kalmasın
+  for (let n = 5; n > 0 && b.disabled; n--) { b.textContent = t('test.recording', { n }); await sleep(1000); }
+}
+
+function resetRecButton() {
+  const b = $('testRec');
+  b.disabled = false; b.classList.remove('rec'); b.textContent = t('test.rec');
+}
+
+function onRecorded(m) {
+  testRec = m;
+  resetRecButton();
+  $('testPlayRaw').disabled = $('testPlayOut').disabled = false;
+  const peak = (a) => { let x = 0; for (let i = 0; i < a.length; i++) { const q = Math.abs(a[i]); if (q > x) x = q; } return x > 0 ? Math.round(20 * Math.log10(x)) : '-∞'; };
+  $('testLevels').textContent = t('test.levels', { raw: peak(m.raw), out: peak(m.out) });
+}
+
+async function playTest(which) {
+  if (!testRec) return;
+  stopPlayback();
+  const pctx = new AudioContext({ sampleRate: testRec.sampleRate });
+  testPlayer = pctx;
+  try { if (state.monitorId) await pctx.setSinkId(state.monitorId); } catch {}
+  const data = testRec[which];
+  const buf = pctx.createBuffer(1, data.length, testRec.sampleRate);
+  buf.copyToChannel(data, 0);
+  const src = pctx.createBufferSource();
+  src.buffer = buf; src.connect(pctx.destination); src.start();
+  src.onended = () => { if (testPlayer === pctx) stopPlayback(); };
+  $('testStop').disabled = false;
+}
+
+function stopPlayback() {
+  testPlayer?.close();
+  testPlayer = null;
+  $('testStop').disabled = true;
+}
+
+// ---------- Ön ayarlar ----------
+function renderPresetSel() {
+  const sel = $('presetSel');
+  sel.replaceChildren(new Option(t('pre.placeholder'), ''));
+  const g1 = document.createElement('optgroup'); g1.label = t('pre.builtin');
+  for (const p of BUILTIN_PRESETS) g1.append(new Option(L(p.name), p.id));
+  sel.append(g1);
+  if (state.presets.length) {
+    const g2 = document.createElement('optgroup'); g2.label = t('pre.mine');
+    for (const p of state.presets) g2.append(new Option(p.name, p.id));
+    sel.append(g2);
+  }
+  sel.value = '';
+}
+
+function loadPreset(id) {
+  const b = BUILTIN_PRESETS.find((p) => p.id === id), u = state.presets.find((p) => p.id === id);
+  if (!b && !u) return;
+  state.chain = b ? b.chain() : cloneChain(u.chain);
+  state.selectedId = state.chain[0]?.id ?? null;
+  commit(); renderProps();
+  $('presetSel').value = '';
+  toast(t('pre.loaded', { name: b ? L(b.name) : u.name }));
+}
+
+function openPresets() {
+  $('presetName').value = '';
+  renderPresetList();
+  $('presetDlg').showModal();
+}
+
+function renderPresetList() {
+  const ul = $('presetList');
+  if (!state.presets.length) { ul.innerHTML = `<li class="muted">${t('pre.empty')}</li>`; return; }
+  ul.replaceChildren(...state.presets.map((p) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.textContent = p.name;
+    const load = Object.assign(document.createElement('button'), { className: 'btn small', textContent: t('pre.apply') });
+    const del = Object.assign(document.createElement('button'), { className: 'btn small ghost', textContent: t('pre.delete') });
+    load.onclick = () => { loadPreset(p.id); $('presetDlg').close(); };
+    del.onclick = () => { state.presets = state.presets.filter((x) => x !== p); save(); renderPresetList(); renderPresetSel(); };
+    li.append(name, load, del);
+    return li;
+  }));
+}
+
+function addPreset(name, chain) {
+  const existing = state.presets.find((p) => p.name === name);
+  if (existing) existing.chain = cloneChain(chain);
+  else state.presets.push({ id: 'user:' + Date.now().toString(36), name, chain: cloneChain(chain) });
+  save(); renderPresetSel(); renderPresetList();
+}
+
+function savePreset() {
+  const name = $('presetName').value.trim();
+  if (!name) { $('presetName').focus(); return; }
+  addPreset(name, state.chain);
+  $('presetName').value = '';
+  toast(t('pre.saved', { name }));
+}
+
+function exportCurrent() {
+  const name = $('presetName').value.trim() || 'MikFX';
+  const url = URL.createObjectURL(new Blob([exportPreset(name, state.chain)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[\\/:*?"<>|]/g, '_')}.mikfx.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function importPresetFile(file) {
+  try {
+    const p = parsePreset(await file.text());
+    addPreset(p.name, p.chain);
+    state.chain = cloneChain(p.chain);
+    state.selectedId = state.chain[0]?.id ?? null;
+    commit(); renderProps();
+    toast(t('pre.loaded', { name: p.name }));
+  } catch { toast(t('pre.bad'), true); }
+}
+
+// ---------- Kısayol tuşları ----------
+const IS_MAC = platform === 'darwin';
+const KEY_NAMES = {
+  Space: 'Space', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Home', End: 'End',
+  PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[',
+  BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
+};
+
+// Klavye olayını Electron hızlandırıcı biçimine çevirir (ör. "CommandOrControl+Alt+M"); geçersizse null
+function accelFromEvent(e) {
+  if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return null;
+  const mods = [];
+  if (IS_MAC ? e.metaKey : e.ctrlKey) mods.push('CommandOrControl');
+  if (IS_MAC && e.ctrlKey) mods.push('Control');
+  if (!IS_MAC && e.metaKey) mods.push('Super');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  const c = e.code;
+  const key = /^Key[A-Z]$/.test(c) ? c.slice(3) : /^Digit\d$/.test(c) ? c.slice(5) : /^F\d{1,2}$/.test(c) ? c
+    : /^Numpad\d$/.test(c) ? 'num' + c.slice(6) : KEY_NAMES[c];
+  if (!key) return null;
+  if (!mods.length && !/^F\d/.test(key)) return null; // tek tuşlu kısayol yalnızca F tuşlarında
+  return [...mods, key].join('+');
+}
+
+function prettyAccel(a) {
+  if (!a) return t('set.none');
+  if (!IS_MAC) return a.replace('CommandOrControl', 'Ctrl').replace('Super', 'Win');
+  return a.replace('CommandOrControl', '⌘').replace('Control', '⌃').replace('Alt', '⌥').replace('Shift', '⇧').split('+').join('');
+}
+
+function renderHotkeys() {
+  $('hkMute').value = prettyAccel(state.hotkeys.mute);
+  $('hkBypass').value = prettyAccel(state.hotkeys.bypass);
+}
+
+async function applyHotkeys() {
+  if (!bridge?.setHotkeys) return;
+  const res = await bridge.setHotkeys(state.hotkeys);
+  const busy = Object.entries(res || {}).filter(([, ok]) => !ok).map(([k]) => prettyAccel(state.hotkeys[k]));
+  $('hkError').textContent = busy.map((key) => t('set.hkBusy', { key })).join(' ');
+}
+
+function wireHotkeyInput(id, action) {
+  const el = $(id);
+  el.onfocus = () => { el.value = t('set.press'); bridge?.setHotkeys?.({}); }; // yakalarken mevcut kısayollar tetiklenmesin
+  el.onblur = () => { renderHotkeys(); applyHotkeys(); };
+  el.onkeydown = (e) => {
+    e.preventDefault();
+    if (e.key === 'Escape') { el.blur(); return; }
+    const a = accelFromEvent(e);
+    if (!a) return;
+    state.hotkeys[action] = a;
+    save(); el.blur();
+  };
+}
+
+// ---------- Güncelleme ----------
+let pendingUpdate = null;
+async function checkUpdate(manual = false) {
+  if (!appInfo) return;
+  try {
+    const r = await fetch('https://api.github.com/repos/Semmellow/mikfx/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(String(r.status));
+    const u = findUpdate(await r.json(), appInfo.version, platform, appInfo.arch);
+    if (u && (manual || state.dismissedUpdate !== u.version)) { pendingUpdate = u; showUpdate(u); }
+    else if (manual) toast(t('upd.latest', { v: appInfo.version }));
+  } catch { if (manual) toast(t('upd.failed'), true); }
+}
+
+function showUpdate(u) {
+  $('updateText').textContent = t('upd.available', { v: u.version });
+  $('updateBar').hidden = false;
+}
+
+function wireFeatures() {
+  $('muteBtn').onclick = () => setMute(!muted, false);
+  $('calibBtn').onclick = openCalib;
+  $('calCancel').onclick = () => $('calibDlg').close();
+  $('calibDlg').addEventListener('close', () => { calib = null; });
+  $('testBtn').onclick = openTest;
+  $('testRec').onclick = startTestRec;
+  $('testPlayRaw').onclick = () => playTest('raw');
+  $('testPlayOut').onclick = () => playTest('out');
+  $('testStop').onclick = stopPlayback;
+  $('testClose').onclick = () => $('testDlg').close();
+  $('testDlg').addEventListener('close', stopPlayback);
+
+  $('presetSel').onchange = (e) => loadPreset(e.target.value);
+  $('presetBtn').onclick = openPresets;
+  $('presetSave').onclick = savePreset;
+  $('presetName').onkeydown = (e) => { if (e.key === 'Enter') savePreset(); };
+  $('presetExport').onclick = exportCurrent;
+  $('presetFile').onchange = (e) => { const f = e.target.files[0]; if (f) importPresetFile(f); e.target.value = ''; };
+  $('presetClose').onclick = () => $('presetDlg').close();
+
+  $('settingsBtn').onclick = () => { renderHotkeys(); $('settingsDlg').showModal(); };
+  $('settingsClose').onclick = () => $('settingsDlg').close();
+  wireHotkeyInput('hkMute', 'mute');
+  wireHotkeyInput('hkBypass', 'bypass');
+  for (const b of document.querySelectorAll('[data-clear]')) {
+    b.onclick = () => { state.hotkeys[b.dataset.clear === 'hkMute' ? 'mute' : 'bypass'] = ''; save(); renderHotkeys(); applyHotkeys(); };
+  }
+  $('autoUpdate').checked = state.autoUpdate;
+  $('autoUpdate').onchange = (e) => { state.autoUpdate = e.target.checked; save(); };
+  $('checkNow').onclick = () => checkUpdate(true);
+  $('updateGet').onclick = () => { if (pendingUpdate) (bridge?.openExternal ? bridge.openExternal(pendingUpdate.url) : window.open(pendingUpdate.url)); };
+  $('updateLater').onclick = () => { state.dismissedUpdate = pendingUpdate?.version; save(); $('updateBar').hidden = true; };
+  // Ayarlar yalnızca masaüstü uygulamasında anlamlı
+  for (const id of ['settingsBtn']) $(id).hidden = !bridge;
+
+  if (bridge) {
+    bridge.onHotkey?.((action) => {
+      if (action === 'mute') setMute(!muted);
+      else { setBypass(!state.bypass); bridge.notify?.(t(state.bypass ? 'note.bypassOn' : 'note.bypassOff')); }
+    });
+    bridge.onToggleMute?.(() => setMute(!muted, false));
+    applyHotkeys();
+    if (state.autoUpdate) setTimeout(() => checkUpdate(false), 5000);
+    setInterval(() => { if (state.autoUpdate) checkUpdate(false); }, 12 * 3600 * 1000);
+  }
+}
+
 wire();
+wireFeatures();
 if (!state.selectedId && state.chain[0]) state.selectedId = state.chain[0].id;
 applyLang(state.lang || detectLang());
 start();
