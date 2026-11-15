@@ -403,6 +403,119 @@ export class DeEsser {
   }
 }
 
+
+// ---------- Yankı giderici (geç yankı bastırma, Lebart/Habets modeli) ----------
+// Geç yankının gücü, ~50 ms önceki spektrumun oda yankı süresine (T60) göre sönümlenmiş hâli olarak tahmin edilir
+// ve spektral çıkarma ile bastırılır. Doğrudan ses (konuşmanın kendisi) korunur.
+export class Dereverb {
+  constructor(sr) {
+    const N = 512, H = 256;
+    this.sr = sr; this.N = N; this.H = H; this.gr = 0;
+    this.win = new Float32Array(N).map((_, i) => Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)));
+    this.hist = new Float32Array(N); this.ola = new Float32Array(N);
+    this.re = new Float64Array(N); this.im = new Float64Array(N);
+    const B = N / 2 + 1;
+    this.B = B;
+    this.P = new Float64Array(B); this.G = new Float64Array(B).fill(1);
+    this.Nd = Math.max(1, Math.round(0.05 * sr / H)); // ~50 ms: erken yansımalar dokunulmaz
+    this.ring = Array.from({ length: this.Nd }, () => new Float64Array(B)); this.ri = 0;
+    this.fifo = new FrameFifo(H, (hop) => this._hop(hop));
+    this.out = new Float32Array(H);
+  }
+  setParams(p) {
+    const amount = Math.min(1, Math.max(0, (p.amount ?? 60) / 100));
+    const t60 = Math.min(3, Math.max(0.1, p.room ?? 0.6));
+    const delta = 3 * Math.log(10) / t60;
+    this.decay = Math.exp(-2 * delta * this.Nd * this.H / this.sr); // Nd adım sonraki güç oranı
+    this.beta = 1.5 * amount;                                       // aşırı çıkarma
+    this.floor2 = Math.pow(dbToMul(-3 - 17 * amount), 2);          // en fazla bastırma (güç)
+    this.amount = amount;
+  }
+  _hop(hop) {
+    const { N, H, B, re, im, win, P, G } = this;
+    this.hist.copyWithin(0, H); this.hist.set(hop, N - H);
+    for (let i = 0; i < N; i++) { re[i] = this.hist[i] * win[i]; im[i] = 0; }
+    fft(re, im);
+    const old = this.ring[this.ri];
+    let sumG = 0;
+    for (let k = 0; k < B; k++) {
+      const pw = re[k] * re[k] + im[k] * im[k];
+      P[k] = 0.5 * P[k] + 0.5 * pw;
+      const late = this.decay * old[k];
+      let g2 = 1 - this.beta * late / (P[k] + 1e-12);
+      if (g2 < this.floor2) g2 = this.floor2;
+      const g = Math.sqrt(g2);
+      G[k] = g < G[k] ? g : 0.6 * G[k] + 0.4 * g; // hızlı in, yumuşak çık (müzikal gürültüyü azaltır)
+      sumG += G[k];
+      re[k] *= G[k]; im[k] *= G[k];
+      if (k > 0 && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; }
+    }
+    old.set(P); this.ri = (this.ri + 1) % this.Nd;
+    for (let i = 0; i < N; i++) im[i] = -im[i];
+    fft(re, im);
+    for (let i = 0; i < N; i++) this.ola[i] += (re[i] / N) * win[i];
+    this.out.set(this.ola.subarray(0, H));
+    this.ola.copyWithin(0, H); this.ola.fill(0, N - H);
+    this.gr = mulToDb(sumG / B);
+    return this.out;
+  }
+  process(b) { if (this.amount > 0) this.fifo.process(b); }
+}
+
+// ---------- Ses değiştirici: perde kaydırma + efektler ----------
+// Perde: iki okuma kafalı gecikme hattı (çapraz geçişli), düşük gecikme (~20 ms).
+// Robot: halka modülasyonu + kısa metalik yankı. Telsiz: 400–3000 Hz bant + hafif doyum.
+export class VoiceChanger {
+  constructor(sr) {
+    this.sr = sr; this.gr = 0;
+    this.W = Math.round(0.04 * sr);          // 40 ms pencere
+    this.buf = new Float32Array(this.W * 2); this.w = 0;
+    this.d = 0;                              // 1. kafanın gecikmesi (örnek)
+    this.ph = 0;                             // robot osilatör fazı
+    this.comb = new Float32Array(Math.round(0.011 * sr)); this.ci = 0;
+    this.hp = new Biquad(biquadCoefs('highpass', sr, 400, 0, 0.9));
+    this.lp = new Biquad(biquadCoefs('lowpass', sr, 3000, 0, 0.9));
+  }
+  setParams(p) {
+    this.semis = Math.max(-12, Math.min(12, Number(p.pitch) || 0));
+    this.ratio = Math.pow(2, this.semis / 12);
+    this.effect = p.effect || 'none';
+  }
+  _pitch(b) {
+    const { buf, W } = this, L = buf.length, r = this.ratio;
+    let w = this.w, d = this.d;
+    const read = (delay) => {
+      let pos = w - delay; if (pos < 0) pos += L;
+      const i = Math.floor(pos), f = pos - i, j = i + 1 === L ? 0 : i + 1;
+      return buf[i] + f * (buf[j] - buf[i]);
+    };
+    for (let n = 0; n < b.length; n++) {
+      buf[w] = b[n];
+      const d2 = (d + W / 2) % W;
+      const g1 = Math.sin(Math.PI * d / W), g2 = Math.sin(Math.PI * d2 / W);
+      b[n] = read(d + 1) * g1 * g1 + read(d2 + 1) * g2 * g2;
+      d += 1 - r; if (d < 0) d += W; else if (d >= W) d -= W;
+      w = w + 1 === L ? 0 : w + 1;
+    }
+    this.w = w; this.d = d;
+  }
+  process(b) {
+    if (this.semis !== 0) this._pitch(b);
+    if (this.effect === 'robot') {
+      const inc = 2 * Math.PI * 55 / this.sr, c = this.comb, cl = c.length;
+      for (let n = 0; n < b.length; n++) {
+        const x = b[n] * Math.sin(this.ph); this.ph += inc; if (this.ph > 2 * Math.PI) this.ph -= 2 * Math.PI;
+        const y = x + 0.55 * c[this.ci]; c[this.ci] = y; this.ci = this.ci + 1 === cl ? 0 : this.ci + 1;
+        b[n] = 0.9 * y;
+      }
+    } else if (this.effect === 'radio') {
+      this.hp.run(b); this.lp.run(b);
+      const k = 3, norm = 1 / Math.tanh(k);
+      for (let n = 0; n < b.length; n++) b[n] = 1.4 * Math.tanh(k * b[n]) * norm * 0.5;
+    }
+  }
+}
+
 export function createFilter(type, sr, params, wasm) {
   let f;
   switch (type) {
@@ -417,6 +530,8 @@ export function createFilter(type, sr, params, wasm) {
     case 'highpass_filter': f = new HighPass(sr); break;
     case 'parametric_eq_filter': f = new ParametricEq(sr); break;
     case 'deesser_filter': f = new DeEsser(sr); break;
+    case 'dereverb_filter': f = new Dereverb(sr); break;
+    case 'voice_changer_filter': f = new VoiceChanger(sr); break;
     case 'noise_suppress_filter_v2':
       f = params.method === 'speex' ? new SpectralNS(sr) : new RNNoise(sr, wasm); break;
     default: throw new Error('Unknown filter: ' + type);

@@ -13,13 +13,13 @@ Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Di
 
 ## Features
 
-- **Simple mode for everyone:** four plain settings (noise removal, volume, silence when not talking, voice tone) and one *Auto-set* button. MicDeck builds the filter chain for you. Switch to **Advanced** any time for the full OBS-style filter rack:
+- **Simple mode for everyone:** four plain settings (noise removal with optional room-echo reduction, volume, silence when not talking, voice tone), a fun voice effect (Deep, High, Robot, Radio) and one *Auto-set* button. MicDeck builds the filter chain for you. Switch to **Advanced** any time for the full OBS-style filter rack:
 
   ![Advanced mode](docs/screenshot-en.png)
 - **Setup wizard:** on first launch MicDeck walks you through picking your mic, installing the virtual cable, tuning to your voice and setting up Discord. A status line always tells you where your voice is going.
 
 - **The same filters as OBS:** Noise Suppression (RNNoise), Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band Equalizer, Gain and Invert Polarity. The algorithms are ported from OBS's own source code, with the same settings, ranges and defaults.
-- **Extra filters OBS doesn't have:** a High-Pass Filter (cuts rumble and desk thumps), a De-esser (tames harsh "s" sounds) and a 4-band Parametric Equalizer. RNNoise also gets an *Intensity* setting, so you can keep some of the room sound.
+- **Extra filters OBS doesn't have:** a High-Pass Filter (cuts rumble and desk thumps), a De-esser (tames harsh "s" sounds), a 4-band Parametric Equalizer, a **De-reverb** that reduces room echo, and a **Voice Changer** (deeper/higher pitch, robot and radio effects). RNNoise also gets an *Intensity* setting, so you can keep some of the room sound.
 - **Live spectrum:** see your voice before and after the filters, and the exact curve of the EQ or high-pass filter you're editing.
 - **Import from OBS in one click:** MicDeck finds your OBS scene collections and copies your mic's filters with their exact settings.
 - **Runs in the background:** closing the window keeps MicDeck running in the menu bar (macOS) or system tray (Windows, Linux).
@@ -93,7 +93,7 @@ The app is not notarized by Apple, so the first launch is blocked:
 | 3-Band Equalizer | `eq-filter.c` | Same algorithm (800 Hz / 5 kHz crossover) |
 | Gain, Invert Polarity | `gain-filter.c`, `invert-polarity.c` | |
 
-**MicDeck-only filters** (High-Pass Filter, De-esser, Parametric Equalizer) are standard RBJ biquad designs; OBS doesn't have them, so they aren't part of OBS imports.
+**MicDeck-only filters:** High-Pass Filter, De-esser and Parametric Equalizer are standard RBJ biquad designs; De-reverb is spectral late-reverberation suppression (Lebart/Habets model); Voice Changer is a low-latency dual-tap pitch shifter. OBS doesn't have them, so they aren't part of OBS imports.
 
 Not supported: VST 2.x plug-ins, the NVIDIA denoiser (imported as RNNoise) and sidechain.
 

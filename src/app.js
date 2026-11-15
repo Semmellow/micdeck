@@ -575,6 +575,7 @@ function renderSimple() {
   $('sLevel').value = s.level;
   $('sLevelVal').textContent = (s.level > 0 ? '+' : '') + s.level + ' dB';
   $('sGate').checked = s.gate;
+  $('sDereverb').checked = s.dereverb;
   $('sSensWrap').hidden = !s.gate;
   $('sSens').value = openToSens(s.gateOpen);
   $('sSensVal').textContent = openToSens(s.gateOpen) + '%';
@@ -594,6 +595,7 @@ function wireSimple() {
   }
   $('sLevel').oninput = (e) => simpleChanged({ ...state.simple, level: Number(e.target.value) });
   $('sGate').onchange = (e) => simpleChanged({ ...state.simple, gate: e.target.checked });
+  $('sDereverb').onchange = (e) => simpleChanged({ ...state.simple, dereverb: e.target.checked });
   $('sSens').oninput = (e) => simpleChanged({ ...state.simple, gateOpen: sensToOpen(Number(e.target.value)) });
   $('sCalib').onclick = openCalib;
 }

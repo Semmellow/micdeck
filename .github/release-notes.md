@@ -16,7 +16,7 @@
 - **Linux:** make the AppImage executable and run it, or `sudo apt install ./MicDeck-*.deb`.
 
 ### New in this version
-MikFX is now **MicDeck** (your settings carry over) · **Simple mode** with four easy settings and a **setup wizard** · new filters: **High-Pass Filter**, **De-esser**, **Parametric Equalizer**, RNNoise **Intensity** · **live spectrum** with the EQ curve · **Linux** support · "Start at login" now survives updates.
+MikFX is now **MicDeck** (your settings carry over) · **Simple mode** with four easy settings and a **setup wizard** · new filters: **High-Pass Filter**, **De-esser**, **Parametric Equalizer**, **De-reverb** (room echo), **Voice Changer** (deep/high, robot, radio), RNNoise **Intensity** · **live spectrum** with the EQ curve · **Linux** support · "Start at login" now survives updates.
 
 ### What's included
 RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band EQ, Gain and Invert Polarity (ported from OBS) · one-click import of your OBS filters · **Auto setup** for your mic · **before/after sound test** · **presets** (built-in, your own, shareable) · **global hotkeys** to mute or toggle filters · update notifications · runs in the background and starts with your computer · English and Turkish.
@@ -32,4 +32,4 @@ RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Com
 - **Windows:** Kurulum dosyasını çalıştır. SmartScreen uyarısı çıkarsa *Ek bilgi → Yine de çalıştır*'a tıkla (kurulum dosyası dijital olarak imzalı değil).
 - **Linux:** AppImage'ı çalıştırılabilir yapıp aç ya da `sudo apt install ./MicDeck-*.deb`.
 
-**Bu sürümde yeni:** MikFX'in yeni adı **MicDeck** (ayarların taşınır) · dört kolay ayarlı **basit mod** ve **kurulum sihirbazı** · yeni filtreler: **Alçak Frekans Kesici**, **Sibilans Giderici**, **Parametrik Ekolayzır**, RNNoise **Bastırma Şiddeti** · ekolayzır eğrili **canlı spektrum** · **Linux** desteği · "Açılışta başlat" artık güncellemelerden sonra kapanmıyor.
+**Bu sürümde yeni:** MikFX'in yeni adı **MicDeck** (ayarların taşınır) · dört kolay ayarlı **basit mod** ve **kurulum sihirbazı** · yeni filtreler: **Alçak Frekans Kesici**, **Sibilans Giderici**, **Parametrik Ekolayzır**, **Yankı Giderici**, **Ses Değiştirici** (kalın/ince, robot, telsiz), RNNoise **Bastırma Şiddeti** · ekolayzır eğrili **canlı spektrum** · **Linux** desteği · "Açılışta başlat" artık güncellemelerden sonra kapanmıyor.

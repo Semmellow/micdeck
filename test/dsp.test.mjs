@@ -137,3 +137,47 @@ test('RNNoise şiddeti %0: ses 480 örnek gecikmeyle aynen geçer', async () => 
   const full = run(createFilter('noise_suppress_filter_v2', SR, { method: 'rnnoise', intensity: 100 }, wasm), s.slice());
   assert.ok(rmsDb(half, SR / 4) > rmsDb(full, SR / 4) + 3, '%50 şiddet daha az bastırmalı');
 });
+
+// --- yankı giderici ve ses değiştirici ---
+const goertzel = (a, f, from = 0) => {
+  const w = 2 * Math.PI * f / SR, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
+  for (let i = from; i < a.length; i++) { const s0 = a[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+  return s1 * s1 + s2 * s2 - c * s1 * s2;
+};
+
+test('yankı giderici: konuşmayı korur, geç yankı kuyruğunu bastırır', () => {
+  // 4 döngü: 150 ms "konuşma" (gürültü) + 850 ms sönen yankı kuyruğu (T60 = 0.8 s, -6 dB'den başlar)
+  const cyc = SR, n = cyc * 4, x = new Float32Array(n);
+  for (let c = 0; c < 4; c++) for (let i = 0; i < cyc; i++) {
+    const t = i / SR, j = c * cyc + i;
+    x[j] = t < 0.15 ? 0.3 * rand() : 0.15 * Math.exp(-6.9 * (t - 0.15) / 0.8) * rand();
+  }
+  const y = run(createFilter('dereverb_filter', SR, { amount: 80, room: 0.8 }), x.slice());
+  const lat = 256; // STFT gecikmesi
+  const c0 = 3 * cyc; // son döngü
+  const speech = (a, o) => rmsDb(a, c0 + o + 0.03 * SR, c0 + o + 0.14 * SR);
+  const tail = (a, o) => rmsDb(a, c0 + o + 0.3 * SR, c0 + o + 0.6 * SR);
+  const dS = speech(y, lat) - speech(x, 0), dT = tail(y, lat) - tail(x, 0);
+  assert.ok(dS > -3, `konuşma ${dS.toFixed(1)} dB`);
+  assert.ok(dT < -6, `kuyruk ${dT.toFixed(1)} dB`);
+  const off = sine(4800, 0.3, 500);
+  const same = run(createFilter('dereverb_filter', SR, { amount: 0 }), off.slice());
+  for (let i = 0; i < off.length; i++) assert.equal(same[i], off[i]);
+});
+
+test('ses değiştirici: perde kaydırma ve efektler', () => {
+  const vc = (params, sig) => run(createFilter('voice_changer_filter', SR, params), sig);
+  const s300 = sine(SR, 0.4, 300);
+  const up = vc({ pitch: 12 }, s300.slice()), down = vc({ pitch: -12 }, s300.slice());
+  const from = SR / 5;
+  assert.ok(goertzel(up, 600, from) > 20 * goertzel(up, 300, from), '+12 yarım ton -> 600 Hz');
+  assert.ok(goertzel(down, 150, from) > 20 * goertzel(down, 300, from), '-12 yarım ton -> 150 Hz');
+  assert.ok(Math.abs(rmsDb(up, from) - rmsDb(s300, from)) < 3, 'seviye korunur');
+  const same = vc({ pitch: 0, effect: 'none' }, s300.slice());
+  for (let i = 0; i < s300.length; i += 97) assert.equal(same[i], s300[i]);
+  const radioLo = vc({ effect: 'radio' }, sine(SR / 2, 0.3, 100));
+  assert.ok(rmsDb(radioLo, SR / 8) < rmsDb(sine(SR / 2, 0.3, 100), SR / 8) - 15, 'telsiz kalın sesi keser');
+  const robot = vc({ effect: 'robot' }, sine(SR / 2, 0.3, 300));
+  assert.ok(goertzel(robot, 245, SR / 8) > goertzel(robot, 300, SR / 8), 'robot: halka modülasyonu yan bantları');
+  for (const v of robot) assert.ok(Number.isFinite(v) && Math.abs(v) < 2);
+});

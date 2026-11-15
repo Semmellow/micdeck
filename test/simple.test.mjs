@@ -38,3 +38,12 @@ test('basit mod: otomatik ayar sonucu işlenir', () => {
   const s = applyCalibrationSimple(SIMPLE_DEFAULTS, { gainDb: 9, open: -44, close: -50, compThreshold: -20 });
   assert.equal(s.level, 9); assert.equal(s.gateOpen, -44); assert.equal(s.compThreshold, -20); assert.equal(s.noise, 'strong');
 });
+
+test('basit mod: yankı azaltma ve ses efekti', () => {
+  const c = buildSimpleChain({ dereverb: true, effect: 'robot' }, makeFilter);
+  assert.deepEqual(types(c), ['highpass_filter', 'noise_suppress_filter_v2', 'dereverb_filter', 'noise_gate_filter', 'voice_changer_filter', 'compressor_filter', 'limiter_filter']);
+  assert.equal(c.find((f) => f.type === 'voice_changer_filter').params.effect, 'robot');
+  assert.equal(buildSimpleChain({ effect: 'deep' }, makeFilter).find((f) => f.type === 'voice_changer_filter').params.pitch, -4);
+  assert.equal(normalizeSimple({ effect: 'alien' }).effect, 'none');
+  for (const f of c) if (f.type !== 'noise_suppress_filter_v2') createFilter(f.type, 48000, f.params);
+});

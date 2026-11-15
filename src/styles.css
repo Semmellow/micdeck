@@ -196,3 +196,10 @@ dialog h4 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; lett
 .ok-msg { color: var(--ok); }
 .muted.small, .small { font-size: 12px; }
 .wiz-body .err-msg { padding: 0; }
+.s-card.wide { grid-column: 1 / -1; }
+.s-card .switch { color: var(--text); }
+/* basit mod: 5 kart + otomatik ayar düğmesi varsayılan pencereye sığsın */
+.simple { gap: 10px; margin-top: 10px; }
+.s-card { padding: 12px 16px; gap: 8px; }
+.seg.big button { padding: 7px 0; }
+.s-foot { padding: 0 2px; }

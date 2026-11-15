@@ -115,6 +115,22 @@ export const FILTER_TYPES = {
       num('reduction', tx('En Fazla Kısma', 'Max Reduction'), 0, 20, 1, 8, 'dB'),
     ],
   },
+  dereverb_filter: {
+    desc: tx('Oda yankısını azaltır; boş ya da sert duvarlı odada sesin daha yakından gelir.', 'Reduces room echo, so you sound closer in an empty or hard-walled room.'),
+    name: tx('Yankı Giderici', 'De-reverb'),
+    params: [
+      num('amount', tx('Şiddet', 'Amount'), 0, 100, 1, 60, '%'),
+      num('room', tx('Yankı Süresi', 'Reverb Time'), 0.2, 2, 0.1, 0.6, 's'),
+    ],
+  },
+  voice_changer_filter: {
+    desc: tx('Sesini kalınlaştırır ya da inceltir; robot ve telsiz efektleri ekler.', 'Makes your voice deeper or higher, and adds robot and radio effects.'),
+    name: tx('Ses Değiştirici', 'Voice Changer'),
+    params: [
+      num('pitch', tx('Perde (yarım ton)', 'Pitch (semitones)'), -12, 12, 1, 0, ''),
+      sel('effect', tx('Efekt', 'Effect'), [['none', tx('Yok', 'None')], ['robot', tx('Robot', 'Robot')], ['radio', tx('Telsiz', 'Radio')]], 'none'),
+    ],
+  },
   parametric_eq_filter: {
     desc: tx('Sesin tonunu frekans frekans ince ayarlar.', 'Fine-tunes the tone of your voice band by band.'),
     name: tx('Parametrik Ekolayzır', 'Parametric Equalizer'),
@@ -138,9 +154,9 @@ export const ADD_MENU_ORDER = [
   'compressor_filter', 'expander_filter', 'gain_filter', 'invert_polarity_filter', 'limiter_filter',
   'noise_gate_filter', 'noise_suppress_filter_v2', 'basic_eq_filter', 'upward_compressor_filter',
   // MicDeck'e özel
-  'highpass_filter', 'deesser_filter', 'parametric_eq_filter',
+  'highpass_filter', 'deesser_filter', 'parametric_eq_filter', 'dereverb_filter', 'voice_changer_filter',
 ];
-export const EXTRA_TYPES = new Set(['highpass_filter', 'deesser_filter', 'parametric_eq_filter']);
+export const EXTRA_TYPES = new Set(['highpass_filter', 'deesser_filter', 'parametric_eq_filter', 'dereverb_filter', 'voice_changer_filter']);
 
 export const typeName = (type) => L(FILTER_TYPES[type].name);
 

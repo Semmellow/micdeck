@@ -13,13 +13,13 @@ Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Disc
 
 ## Özellikler
 
-- **Herkes için basit mod:** dört anlaşılır ayar (gürültü temizleme, ses seviyesi, konuşmuyorken sustur, ses tonu) ve tek bir *Otomatik ayarla* düğmesi. Filtre zincirini MicDeck senin için kurar. OBS'teki gibi tam filtre rafı için istediğin zaman **Gelişmiş**'e geçebilirsin:
+- **Herkes için basit mod:** dört anlaşılır ayar (isteğe bağlı oda yankısı azaltmalı gürültü temizleme, ses seviyesi, konuşmuyorken sustur, ses tonu), eğlenceli bir ses efekti (Kalın, İnce, Robot, Telsiz) ve tek bir *Otomatik ayarla* düğmesi. Filtre zincirini MicDeck senin için kurar. OBS'teki gibi tam filtre rafı için istediğin zaman **Gelişmiş**'e geçebilirsin:
 
   ![Gelişmiş mod](docs/screenshot-tr.png)
 - **Kurulum sihirbazı:** İlk açılışta MicDeck seni adım adım yönlendirir: mikrofonunu seçersin, sanal kabloyu kurarsın, ayarlar sesine göre yapılır ve Discord'u ayarlarsın. Ekrandaki durum satırı sesinin nereye gittiğini her zaman söyler.
 
 - **OBS'teki filtrelerin aynısı:** Gürültü Bastırma (RNNoise), Gürültü Kapısı, Sıkıştırıcı, Sınırlayıcı, Genişletici, Yukarı Doğru Sıkıştırıcı, 3 Bantlı Ekolayzır, Kazanç ve Polariteyi Ters Çevir. Algoritmalar OBS'in kendi kaynak kodundan taşındı; ayarlar, aralıklar ve varsayılanlar da OBS'tekiyle aynı.
-- **OBS'te olmayan ek filtreler:** Alçak Frekans Kesici (uğultuyu ve masa darbelerini keser), Sibilans Giderici (sert "s" seslerini yumuşatır) ve 4 bantlı Parametrik Ekolayzır. RNNoise'a da *Bastırma Şiddeti* ayarı geldi; ortam sesinin bir kısmını bırakabilirsin.
+- **OBS'te olmayan ek filtreler:** Alçak Frekans Kesici (uğultuyu ve masa darbelerini keser), Sibilans Giderici (sert "s" seslerini yumuşatır), 4 bantlı Parametrik Ekolayzır, oda yankısını azaltan **Yankı Giderici** ve **Ses Değiştirici** (kalın/ince ses, robot ve telsiz efektleri). RNNoise'a da *Bastırma Şiddeti* ayarı geldi; ortam sesinin bir kısmını bırakabilirsin.
 - **Canlı spektrum:** Sesini filtrelerden önce ve sonra gör; düzenlediğin ekolayzırın ya da kesicinin eğrisini birebir izle.
 - **OBS'ten tek tıkla içe aktarma:** MicDeck, OBS'teki sahne koleksiyonlarını bulur ve mikrofonundaki filtreleri ayarlarıyla birlikte birebir alır.
 - **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows, Linux) çalışmaya devam eder.
