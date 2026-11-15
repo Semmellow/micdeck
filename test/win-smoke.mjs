@@ -86,6 +86,7 @@ let proc, browser;
 try {
   ({ p: proc, b: browser } = await launch());
   const page = await appPage(browser);
+  const setLang = async (pg, l) => { await pg.evaluate(() => document.getElementById('settingsDlg').showModal()); await pg.selectOption('#langSel', l); await pg.evaluate(() => document.getElementById('settingsDlg').close()); };
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForFunction(() => document.body.dataset.engine !== 'starting', null, { timeout: 30000 });
@@ -95,6 +96,19 @@ try {
   check('Platform köprüsü (preload)', await page.evaluate(() => window.micdeck?.platform), await page.evaluate(() => window.micdeck?.platform));
   await page.screenshot({ path: path.join(out, '1-baslangic.png') });
   check('Normal başlatmada pencere görünür', visibleWindows() >= 1, visibleWindows());
+  // yeni kurulum: kurulum sihirbazı ve basit mod
+  check('İlk açılışta kurulum sihirbazı', await page.$eval('#wizDlg', (d) => d.open));
+  await page.click('#wizNext');
+  const wiz2 = await page.textContent('#wizBody');
+  await page.screenshot({ path: path.join(out, '1b-sihirbaz-kablo.png') });
+  check('Sihirbaz: kablo adımı', /VB-Audio|CABLE/i.test(wiz2), wiz2.slice(0, 120));
+  await page.click('#wizSkip');
+  check('Basit mod görünür', await page.isVisible('#simplePanel'));
+  await page.click('.seg[data-key="tone"] button[data-v="clear"]');
+  await page.screenshot({ path: path.join(out, '1c-basit.png') });
+  // ölçümler gelişmiş moddaki varsayılan zincirle (OBS benzeri) yapılır
+  await page.click('#modeSeg button[data-v="advanced"]');
+  await page.evaluate(() => { for (const li of [...document.querySelectorAll('#filterList li')]) if (!['noise_suppress_filter_v2', 'noise_gate_filter', 'compressor_filter'].includes(li.dataset.type)) { li.click(); document.getElementById('removeBtn').click(); } });
 
   await sleep(1500);
   const on = await sample(page, 4000);
@@ -112,13 +126,13 @@ try {
   const names = await page.$$eval('#filterList li', (els) => els.map((e) => e.dataset.type));
   check('Filtre ekleme', names.includes('basic_eq_filter'), names.join(' | '));
   // dil değiştir: İngilizce ve Türkçe arayüz
-  await page.selectOption('#langSel', 'en');
+  await setLang(page, 'en');
   const en = await page.textContent('h2');
   await page.screenshot({ path: path.join(out, '3-english.png') });
-  await page.selectOption('#langSel', 'tr');
+  await setLang(page, 'tr');
   const tr = await page.textContent('h2');
   check('Dil değiştirme (EN/TR)', /audio filters/i.test(en) && /ses filtreleri/i.test(tr), `${en} / ${tr}`);
-  await page.selectOption('#langSel', 'en');
+  await setLang(page, 'en');
   await page.screenshot({ path: path.join(out, '2-filtreler.png') });
 
   // v1.2: sessize alma, genel kısayol, ses testi, ön ayar, sürüm bilgisi

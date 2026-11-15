@@ -4,7 +4,7 @@
 
 [Türkçe](README.tr.md) · [**Download**](https://github.com/Semmellow/micdeck/releases/latest)
 
-![MicDeck](docs/screenshot-en.png)
+![MicDeck in Simple mode](docs/simple-en.png)
 
 ```
 Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Discord / Zoom / recording / …
@@ -12,6 +12,11 @@ Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Di
 ```
 
 ## Features
+
+- **Simple mode for everyone:** four plain settings (noise removal, volume, silence when not talking, voice tone) and one *Auto-set* button. MicDeck builds the filter chain for you. Switch to **Advanced** any time for the full OBS-style filter rack:
+
+  ![Advanced mode](docs/screenshot-en.png)
+- **Setup wizard:** on first launch MicDeck walks you through picking your mic, installing the virtual cable, tuning to your voice and setting up Discord. A status line always tells you where your voice is going.
 
 - **The same filters as OBS:** Noise Suppression (RNNoise), Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band Equalizer, Gain and Invert Polarity. The algorithms are ported from OBS's own source code, with the same settings, ranges and defaults.
 - **Extra filters OBS doesn't have:** a High-Pass Filter (cuts rumble and desk thumps), a De-esser (tames harsh "s" sounds) and a 4-band Parametric Equalizer. RNNoise also gets an *Intensity* setting, so you can keep some of the room sound.
@@ -65,6 +70,7 @@ The app is not notarized by Apple, so the first launch is blocked:
 
 ## Usage
 
+- **Simple or Advanced:** switch with the toggle at the top left. Your Simple settings carry over the first time you open Advanced; after that each mode keeps its own setup.
 - **Add a filter:** the **+** button opens the same filter list as OBS. **−** removes the selected filter, **↑ ↓** reorder, and the checkbox turns a filter on or off. Changes are heard instantly.
 - **Import from OBS:** pick your mic source and press **Replace** (or **Append**). MicDeck looks in:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`

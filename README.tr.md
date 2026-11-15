@@ -4,7 +4,7 @@
 
 [English](README.md) · [**İndir**](https://github.com/Semmellow/micdeck/releases/latest)
 
-![MicDeck](docs/screenshot-tr.png)
+![MicDeck basit mod](docs/simple-tr.png)
 
 ```
 Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Discord / Zoom / kayıt / …
@@ -12,6 +12,11 @@ Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Disc
 ```
 
 ## Özellikler
+
+- **Herkes için basit mod:** dört anlaşılır ayar (gürültü temizleme, ses seviyesi, konuşmuyorken sustur, ses tonu) ve tek bir *Otomatik ayarla* düğmesi. Filtre zincirini MicDeck senin için kurar. OBS'teki gibi tam filtre rafı için istediğin zaman **Gelişmiş**'e geçebilirsin:
+
+  ![Gelişmiş mod](docs/screenshot-tr.png)
+- **Kurulum sihirbazı:** İlk açılışta MicDeck seni adım adım yönlendirir: mikrofonunu seçersin, sanal kabloyu kurarsın, ayarlar sesine göre yapılır ve Discord'u ayarlarsın. Ekrandaki durum satırı sesinin nereye gittiğini her zaman söyler.
 
 - **OBS'teki filtrelerin aynısı:** Gürültü Bastırma (RNNoise), Gürültü Kapısı, Sıkıştırıcı, Sınırlayıcı, Genişletici, Yukarı Doğru Sıkıştırıcı, 3 Bantlı Ekolayzır, Kazanç ve Polariteyi Ters Çevir. Algoritmalar OBS'in kendi kaynak kodundan taşındı; ayarlar, aralıklar ve varsayılanlar da OBS'tekiyle aynı.
 - **OBS'te olmayan ek filtreler:** Alçak Frekans Kesici (uğultuyu ve masa darbelerini keser), Sibilans Giderici (sert "s" seslerini yumuşatır) ve 4 bantlı Parametrik Ekolayzır. RNNoise'a da *Bastırma Şiddeti* ayarı geldi; ortam sesinin bir kısmını bırakabilirsin.
@@ -65,6 +70,7 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
 
 ## Kullanım
 
+- **Basit ya da Gelişmiş:** sol üstteki düğmeyle geçiş yap. Gelişmiş'i ilk açtığında basit ayarların oraya taşınır; sonrasında her mod kendi ayarını korur.
 - **Filtre ekleme:** **+** düğmesi OBS'teki filtre listesinin aynısını açar. **−** seçili filtreyi kaldırır, **↑ ↓** sırayı değiştirir, kutucuk filtreyi açıp kapatır. Değişiklikler anında duyulur.
 - **OBS'ten içe aktarma:** Mikrofon kaynağını seç ve **Değiştir**'e (veya **Sona ekle**'ye) bas. MicDeck şu klasörlere bakar:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`

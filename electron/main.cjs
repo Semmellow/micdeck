@@ -222,7 +222,8 @@ app.whenReady().then(async () => {
 
   // Yalnızca proje sayfası ve sürüm dosyaları dışarıda açılabilir
   ipcMain.on('open-external', (_e, url) => {
-    if (/^https:\/\/github\.com\/Semmellow\/micdeck\//.test(url)) shell.openExternal(url);
+    // yalnızca bilinen adresler: güncellemeler ve sanal kablo indirme sayfaları
+    if (/^https:\/\/(github\.com\/Semmellow\/micdeck\/|existential\.audio\/blackhole\/|vb-audio\.com\/Cable\/)/.test(url)) shell.openExternal(url);
   });
   lang = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
 

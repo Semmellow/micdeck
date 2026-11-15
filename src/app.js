@@ -1,4 +1,5 @@
-import { FILTER_TYPES, ADD_MENU_ORDER, makeFilter, defaultParams, uniqueName, typeName, translateDefaultName } from './filters.js';
+import { FILTER_TYPES, ADD_MENU_ORDER, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName } from './filters.js';
+import { SIMPLE_DEFAULTS, buildSimpleChain, normalizeSimple, applyCalibrationSimple, sensToOpen, openToSens } from './simple.js';
 import { parseObsCollection } from './obs-import.js';
 import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
 import { analyzeCalibration, applyCalibration } from './calibrate.js';
@@ -22,6 +23,12 @@ const state = loadState();
 state.presets ??= [];
 state.hotkeys ??= { mute: 'CommandOrControl+Alt+M', bypass: 'CommandOrControl+Alt+B' };
 state.autoUpdate ??= true;
+// 1.3 öncesinden gelen kullanıcılar alıştıkları gelişmiş ekranda kalır; yeni kullanıcılar basit modla ve sihirbazla başlar
+state.mode ??= 'advanced';
+state.wizardDone ??= true;
+state.simple = normalizeSimple(state.simple);
+let simpleChain = buildSimpleChain(state.simple, makeFilter);
+const activeChain = () => (state.mode === 'simple' ? simpleChain : state.chain);
 setLang(state.lang || detectLang());
 const appInfo = bridge?.appInfo?.() || null; // { version, arch }
 let ctx = null, node = null, stream = null, starting = null;
@@ -38,7 +45,10 @@ function loadState() {
     const s = JSON.parse(raw);
     if (s && Array.isArray(s.chain)) return s;
   } catch {}
-  return { chain: DEFAULT_CHAIN(), selectedId: null, bypass: false, inputId: '', outputId: null, monitorOn: false, monitorId: '' };
+  return {
+    chain: DEFAULT_CHAIN(), selectedId: null, bypass: false, inputId: '', outputId: null, monitorOn: false, monitorId: '',
+    mode: 'simple', wizardDone: false, showSpectrum: false, simple: { ...SIMPLE_DEFAULTS }, advTouched: false,
+  };
 }
 function save() {
   const json = JSON.stringify(state);
@@ -118,7 +128,7 @@ async function applyMonitor() {
   else { el.muted = true; el.pause(); }
 }
 
-const sendChain = () => node?.port.postMessage({ type: 'chain', chain: state.chain });
+const sendChain = () => node?.port.postMessage({ type: 'chain', chain: activeChain() });
 const sendBypass = () => node?.port.postMessage({ type: 'bypass', value: state.bypass });
 
 function onWorkletMessage({ data: m }) {
@@ -149,9 +159,11 @@ function setMeter(which, db) {
   bar.style.width = pct + '%';
   bar.style.setProperty('--w', bar.parentElement.clientWidth + 'px');
   $(which + 'Db').textContent = Number.isFinite(db) && db > -100 ? db.toFixed(0) : '-∞';
+  if (which === 'in' && $('wizBar')) $('wizBar').style.width = pct + '%';
 }
 
 // ---------- Aygıtlar ----------
+let lastOuts = [], lastCables = [];
 async function refreshDevices() {
   const devs = await navigator.mediaDevices.enumerateDevices();
   const ins = devs.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
@@ -165,8 +177,9 @@ async function refreshDevices() {
   fill($('outputSel'), [['', t('dev.noOutput')], ...outs.map((d) => [d.deviceId, (CABLE_RE.test(d.label) ? '★ ' : '') + (d.label || t('dev.device'))])], state.outputId || '');
   fill($('monitorSel'), [['', t('dev.defaultSpeaker')], ...outs.filter((d) => !CABLE_RE.test(d.label)).map((d) => [d.deviceId, d.label || t('dev.device')])], state.monitorId);
 
-  $('cableWarn').hidden = cables.length > 0;
-  renderCableText();
+  lastOuts = outs; lastCables = cables;
+  renderRoute();
+  if ($('wizDlg').open) renderWizard();
   save();
 }
 
@@ -204,6 +217,7 @@ function renderProps() {
   nameIn.onchange = () => { f.name = nameIn.value.trim() || typeName(f.type); commit(); };
   const type = document.createElement('span'); type.className = 'type'; type.textContent = typeName(f.type);
   head.append(nameIn, type);
+  const desc = document.createElement('p'); desc.className = 'props-desc'; desc.textContent = typeDesc(f.type);
 
   const body = document.createElement('div'); body.className = 'props-body';
   if (!spec.params.length) body.innerHTML = `<p class="muted">${t('props.none')}</p>`;
@@ -249,10 +263,11 @@ function renderProps() {
   const reset = document.createElement('button'); reset.className = 'btn small'; reset.textContent = t('props.defaults');
   reset.onclick = () => { f.params = defaultParams(f.type); commit(); renderProps(); };
   foot.append(document.createElement('span'), reset);
-  p.replaceChildren(head, body, err, foot);
+  p.replaceChildren(head, desc, body, err, foot);
 }
 
 function commit(rerender = true) {
+  if (state.mode === 'advanced') state.advTouched = true;
   save(); sendChain();
   if (rerender) renderList();
 }
@@ -320,13 +335,6 @@ function doImport(src, replace) {
   toast(t('imp.done', { n: src.filters.length, src: src.source }));
 }
 
-// ---------- Yardım ----------
-function openHelp() {
-  const steps = [...t(platform === 'win32' ? 'help.win' : platform === 'linux' ? 'help.linux' : 'help.mac'), t('help.last')];
-  $('helpSteps').innerHTML = steps.map((x) => `<li>${x}</li>`).join('');
-  $('helpDlg').showModal();
-}
-
 // ---------- Genel ----------
 let lastStatus = ['app.starting', '', 'starting', null];
 function setStatus(key, cls = '', engine = '', vars = null) {
@@ -336,8 +344,36 @@ function setStatus(key, cls = '', engine = '', vars = null) {
   document.body.dataset.engine = engine; // testler dilden bağımsız durumu buradan okur
 }
 
-function renderCableText() {
-  $('cableText').innerHTML = t('warn.cable', { name: `<b>${platform === 'win32' ? 'VB-Audio Virtual Cable' : platform === 'linux' ? 'pipewire-pulse (pactl)' : 'BlackHole 2ch'}</b>` });
+const CABLE_NAME = platform === 'win32' ? 'VB-Audio Virtual Cable' : platform === 'linux' ? 'pipewire-pulse (pactl)' : 'BlackHole 2ch';
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Sanal kablonun "giriş" ucunun diğer uygulamalarda göründüğü mikrofon adı
+function micNameFor(label) {
+  if (/micdeck output/i.test(label)) return 'MicDeck Microphone';
+  if (/cable input/i.test(label)) return label.replace(/cable input/i, 'CABLE Output');
+  if (/voicemeeter input/i.test(label)) return label.replace(/input/i, 'Output');
+  return label;
+}
+
+// Sesin nereye gittiğini düz bir cümleyle söyler
+function renderRoute() {
+  const out = lastOuts.find((d) => d.deviceId === state.outputId);
+  const r = $('route'), a = $('routeAction');
+  a.hidden = false;
+  if (out && CABLE_RE.test(out.label)) {
+    r.className = 'route ok';
+    $('routeText').innerHTML = t('route.ok', { out: esc(out.label), mic: esc(micNameFor(out.label)) });
+    a.hidden = true;
+  } else if (lastCables.length) {
+    r.className = 'route warn';
+    $('routeText').textContent = t('route.noOut');
+    a.textContent = t('route.use', { cable: lastCables[0].label });
+    a.onclick = () => { state.outputId = lastCables[0].deviceId; save(); applyOutput(); refreshDevices(); };
+  } else {
+    r.className = 'route warn';
+    $('routeText').innerHTML = t('warn.cable', { name: `<b>${CABLE_NAME}</b>` });
+    a.textContent = t('route.wizard');
+    a.onclick = () => openWizard(1);
+  }
 }
 
 // Tüm statik metinleri seçili dile göre yeniden yazar
@@ -349,11 +385,13 @@ function applyLang(lang) {
   for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
-  for (const b of $('addMenu').querySelectorAll('button')) b.textContent = typeName(b.dataset.type);
+  for (const b of $('addMenu').querySelectorAll('button')) menuLabel(b);
   for (const f of state.chain) f.name = translateDefaultName(f);
+  simpleChain = buildSimpleChain(state.simple, makeFilter);
   fill($('langSel'), LANGS, state.lang);
   setStatus(...lastStatus);
-  renderCableText();
+  renderRoute(); renderSimple(); setMode(state.mode, false);
+  if ($('wizDlg').open) renderWizard();
   setBypass(state.bypass);
   setMute(muted, false);
   renderPresetSel(); renderHotkeys();
@@ -380,6 +418,12 @@ function setBypass(v) {
   bridge?.reportBypass?.(v);
 }
 
+function menuLabel(b) {
+  const n = document.createElement('span'); n.textContent = typeName(b.dataset.type);
+  const d = document.createElement('small'); d.textContent = typeDesc(b.dataset.type);
+  b.replaceChildren(n, d);
+}
+
 function wire() {
   $('inputSel').onchange = (e) => { state.inputId = e.target.value; save(); start(); };
   $('outputSel').onchange = (e) => { state.outputId = e.target.value; save(); applyOutput(); };
@@ -390,7 +434,7 @@ function wire() {
 
   const menu = $('addMenu');
   menu.replaceChildren(...ADD_MENU_ORDER.flatMap((type) => {
-    const b = document.createElement('button'); b.dataset.type = type;
+    const b = document.createElement('button'); b.dataset.type = type; menuLabel(b);
     b.onclick = () => { menu.hidden = true; addFilter(type); };
     // MicDeck'e özel filtreler ayrı grupta
     return type === 'highpass_filter' ? [document.createElement('hr'), b] : [b];
@@ -416,8 +460,7 @@ function wire() {
     if (!$('importList').children.length) $('importInfo').textContent = t('imp.noAudio');
     e.target.value = '';
   };
-  $('helpBtn').onclick = openHelp; $('cableHelp').onclick = openHelp;
-  $('helpClose').onclick = () => $('helpDlg').close();
+  $('helpBtn').onclick = () => openWizard(0);
   $('langSel').onchange = (e) => applyLang(e.target.value);
 
   // Aygıt değişince (takıp çıkarma, uyku, ses sistemi yeniden başlatma): motor çalışmıyorsa yeniden başlat
@@ -488,7 +531,7 @@ function drawSpectrum() {
 
   // seçili EQ/kesici filtrenin frekans yanıtı (orta çizgi 0 dB, ±18 dB)
   const f = selected();
-  if (f && RESP_TYPES.has(f.type)) {
+  if (state.mode === 'advanced' && f && RESP_TYPES.has(f.type)) {
     const secs = filterSections(f.type, f.params, sr);
     g.setLineDash([4, 3]); g.strokeStyle = 'rgba(147,197,253,.5)'; g.beginPath();
     g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke(); g.setLineDash([]);
@@ -502,6 +545,125 @@ function drawSpectrum() {
     g.stroke();
   }
   specRaf = requestAnimationFrame(drawSpectrum);
+}
+
+
+// ---------- Basit / gelişmiş mod ----------
+function setMode(m, user = true) {
+  if (m === 'advanced' && state.mode !== 'advanced' && !state.advTouched) {
+    // Gelişmiş ekrana ilk geçişte basit ayarların filtreleri olduğu gibi taşınır
+    state.chain = buildSimpleChain(state.simple, makeFilter).map((f) => makeFilter(f.type, undefined, f.params));
+    state.selectedId = state.chain[0]?.id ?? null;
+  }
+  state.mode = m;
+  for (const b of $('modeSeg').children) b.classList.toggle('on', b.dataset.v === m);
+  $('simplePanel').hidden = m !== 'simple';
+  $('rack').hidden = m !== 'advanced';
+  $('calibBtn').hidden = m === 'simple'; // basit modda büyük düğme panelin içinde
+  if (user) { save(); sendChain(); renderList(); renderProps(); }
+}
+
+function renderSimple() {
+  const s = state.simple;
+  for (const seg of $('simplePanel').querySelectorAll('.seg[data-key]')) {
+    for (const b of seg.children) b.classList.toggle('on', b.dataset.v === s[seg.dataset.key]);
+  }
+  $('sLevel').value = s.level;
+  $('sLevelVal').textContent = (s.level > 0 ? '+' : '') + s.level + ' dB';
+  $('sGate').checked = s.gate;
+  $('sSensWrap').hidden = !s.gate;
+  $('sSens').value = openToSens(s.gateOpen);
+  $('sSensVal').textContent = openToSens(s.gateOpen) + '%';
+}
+
+function simpleChanged(next) {
+  state.simple = normalizeSimple(next);
+  simpleChain = buildSimpleChain(state.simple, makeFilter);
+  save(); if (state.mode === 'simple') sendChain();
+  renderSimple();
+}
+
+function wireSimple() {
+  for (const b of $('modeSeg').children) b.onclick = () => setMode(b.dataset.v);
+  for (const seg of $('simplePanel').querySelectorAll('.seg[data-key]')) {
+    for (const b of seg.children) b.onclick = () => simpleChanged({ ...state.simple, [seg.dataset.key]: b.dataset.v });
+  }
+  $('sLevel').oninput = (e) => simpleChanged({ ...state.simple, level: Number(e.target.value) });
+  $('sGate').onchange = (e) => simpleChanged({ ...state.simple, gate: e.target.checked });
+  $('sSens').oninput = (e) => simpleChanged({ ...state.simple, gateOpen: sensToOpen(Number(e.target.value)) });
+  $('sCalib').onclick = openCalib;
+}
+
+// ---------- Kurulum sihirbazı ----------
+const WIZ_STEPS = 4;
+const DOWNLOAD = { darwin: 'https://existential.audio/blackhole/', win32: 'https://vb-audio.com/Cable/' };
+let wizStep = 0, wizCalibDone = false, wizChecked = false;
+
+function openWizard(step = 0) {
+  wizStep = step; wizChecked = false;
+  renderWizard();
+  if (!$('wizDlg').open) $('wizDlg').showModal();
+}
+function finishWizard() { $('wizDlg').close(); }
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+const html = (tag, h, cls = '') => el(tag, { innerHTML: h, className: cls });
+const openUrl = (u) => (bridge?.openExternal ? bridge.openExternal(u) : window.open(u, '_blank'));
+
+function renderWizard() {
+  const n = wizStep;
+  $('wizTitle').textContent = t(`wiz.s${n + 1}.title`);
+  $('wizDots').textContent = Array.from({ length: WIZ_STEPS }, (_, i) => (i === n ? '●' : '○')).join(' ');
+  const body = [];
+  if (n === 0) {
+    const sel = el('select', { id: 'wizMic' });
+    sel.append(...[...$('inputSel').options].map((o) => new Option(o.text, o.value, false, o.value === (state.inputId || ''))));
+    sel.onchange = () => { state.inputId = sel.value; $('inputSel').value = sel.value; save(); start(); };
+    body.push(html('p', t('wiz.s1.text')), sel,
+      el('div', { className: 'meter big' }, el('div', { className: 'bar', id: 'wizBar' })),
+      html('p', t('wiz.s1.silent'), 'muted small'));
+  } else if (n === 1) {
+    body.push(html('p', t('wiz.s2.why')));
+    if (lastCables.length) {
+      if (!lastOuts.some((d) => d.deviceId === state.outputId && CABLE_RE.test(d.label))) {
+        state.outputId = lastCables[0].deviceId; save(); applyOutput(); renderRoute();
+        $('outputSel').value = state.outputId;
+      }
+      const cur = lastOuts.find((d) => d.deviceId === state.outputId) || lastCables[0];
+      body.push(html('p', t('wiz.s2.found', { name: esc(cur.label) }), 'ok-msg'));
+    } else {
+      body.push(html('p', t(platform === 'win32' ? 'wiz.s2.win' : platform === 'linux' ? 'wiz.s2.linux' : 'wiz.s2.mac')));
+      const row = el('div', { className: 'wiz-row' });
+      if (DOWNLOAD[platform]) row.append(el('button', { className: 'btn small primary', textContent: t('wiz.s2.download'), onclick: () => openUrl(DOWNLOAD[platform]) }));
+      row.append(el('button', { className: 'btn small', id: 'wizRecheck', textContent: t('wiz.s2.recheck'), onclick: async () => { wizChecked = true; await refreshDevices(); renderWizard(); } }));
+      body.push(row);
+      if (wizChecked) body.push(html('p', t('wiz.s2.notYet'), 'err-msg'));
+      body.push(html('p', t('wiz.s2.later'), 'muted small'));
+    }
+  } else if (n === 2) {
+    body.push(html('p', t('wiz.s3.text')),
+      el('div', { className: 'wiz-row' }, el('button', { className: 'btn primary', id: 'wizCalib', textContent: t('wiz.s3.go'), onclick: openCalib })));
+    if (wizCalibDone) body.push(html('p', t('wiz.s3.done'), 'ok-msg'));
+  } else {
+    const steps = [...t(platform === 'win32' ? 'help.win' : platform === 'linux' ? 'help.linux' : 'help.mac'), t('help.last')];
+    body.push(el('ol', {}, ...steps.map((x) => html('li', x))));
+  }
+  $('wizBody').replaceChildren(...body);
+  $('wizBack').hidden = n === 0;
+  $('wizSkip').hidden = n === WIZ_STEPS - 1;
+  $('wizNext').textContent = t(n === WIZ_STEPS - 1 ? 'wiz.finish' : 'wiz.next');
+}
+
+function wireWizard() {
+  $('wizNext').onclick = () => (wizStep < WIZ_STEPS - 1 ? openWizard(wizStep + 1) : finishWizard());
+  $('wizBack').onclick = () => openWizard(Math.max(0, wizStep - 1));
+  $('wizSkip').onclick = finishWizard;
+  // Esc ile kapatma dahil: sihirbaz bir kez görüldüyse bir daha kendiliğinden açılmaz
+  $('wizDlg').addEventListener('close', () => { state.wizardDone = true; save(); });
 }
 
 // ---------- Sessize alma ----------
@@ -566,8 +728,13 @@ async function runCalib() {
   Object.assign($('calGo'), {
     textContent: t('cal.apply'),
     onclick: () => {
-      state.chain = applyCalibration(state.chain, r, { makeFilter, gainName: t('cal.gainName'), gateName: typeName('noise_gate_filter') });
-      commit(); renderProps();
+      if (state.mode === 'simple') simpleChanged(applyCalibrationSimple(state.simple, r));
+      else {
+        state.chain = applyCalibration(state.chain, r, { makeFilter, gainName: t('cal.gainName'), gateName: typeName('noise_gate_filter') });
+        commit(); renderProps();
+      }
+      wizCalibDone = true;
+      if ($('wizDlg').open) renderWizard();
       $('calibDlg').close();
       toast(t('cal.applied'));
     },
@@ -821,7 +988,7 @@ function wireFeatures() {
   $('updateGet').onclick = () => { if (pendingUpdate) (bridge?.openExternal ? bridge.openExternal(pendingUpdate.url) : window.open(pendingUpdate.url)); };
   $('updateLater').onclick = () => { state.dismissedUpdate = pendingUpdate?.version; save(); $('updateBar').hidden = true; };
   // Ayarlar yalnızca masaüstü uygulamasında anlamlı
-  for (const id of ['settingsBtn']) $(id).hidden = !bridge;
+  $('setDesktop').hidden = !bridge;
 
   if (bridge) {
     bridge.onHotkey?.((action) => {
@@ -837,6 +1004,9 @@ function wireFeatures() {
 
 wire();
 wireFeatures();
+wireSimple();
+wireWizard();
 if (!state.selectedId && state.chain[0]) state.selectedId = state.chain[0].id;
 applyLang(state.lang || detectLang());
 start();
+if (!state.wizardDone) openWizard(0);

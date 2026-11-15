@@ -46,6 +46,10 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .meter .bar { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #22c55e 0%, #22c55e 70%, #facc15 85%, #ef4444 100%); background-size: var(--w, 300px) 100%; transition: width 60ms linear; }
 .meter .db { position: absolute; right: 4px; top: -2px; font: 10px var(--mono); color: var(--muted); }
 
+.route { margin: 10px 14px 0; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); }
+.route.ok { border-color: #1f4d33; background: #13241b; color: #b9f0cf; }
+.route.warn { border-color: #6b4e1a; background: #2a2114; color: #f5d9a6; }
+.route b { color: #fff; }
 .warn { margin: 10px 14px 0; padding: 8px 12px; border: 1px solid #6b4e1a; background: #2a2114; border-radius: 6px; color: #f5d9a6; }
 
 .rack { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; margin: 12px 14px 14px; gap: 12px; }
@@ -144,3 +148,51 @@ dialog h4 { margin: 16px 0 4px; font-size: 12px; text-transform: uppercase; lett
 .lg-in { background: #6b7280; } .lg-out { background: var(--accent); } .lg-resp { background: #93c5fd; }
 #spec { width: 100%; height: 110px; display: block; background: #0f1013; border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; }
 .spectrum.collapsed #spec, .spectrum.collapsed .legend { display: none; }
+
+/* Mod seçici ve bölümlü düğmeler */
+.seg { display: inline-flex; background: #0f1013; border: 1px solid var(--line); border-radius: 7px; padding: 2px; gap: 2px; }
+.seg button { background: none; border: 0; border-radius: 5px; padding: 4px 12px; cursor: pointer; color: var(--muted); }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--panel2); color: var(--accent); box-shadow: 0 0 0 1px #6b5124 inset; font-weight: 600; }
+.seg.mode { margin-left: 14px; -webkit-app-region: no-drag; }
+.seg.big { display: flex; }
+.seg.big button { flex: 1; padding: 9px 0; font-size: 14px; }
+
+/* Basit mod */
+.simple { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 14px 14px; align-content: start; overflow: auto; }
+.s-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.s-title { font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.s-val { font: 13px var(--mono); color: var(--accent); }
+.s-desc { margin: 0; color: var(--muted); font-size: 12.5px; }
+.s-hint { margin: 0; color: var(--muted); font-size: 11.5px; }
+.s-sub { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.s-row { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.simple input[type=range] { width: 100%; accent-color: var(--accent); }
+.switch.big { color: var(--text); font-size: 15px; font-weight: 600; }
+.switch.big input { width: 18px; height: 18px; }
+.s-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 4px 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1407; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.07); }
+.s-foot .btn.primary { padding: 10px 18px; font-size: 14px; }
+
+/* Filtre menüsü ve açıklamaları */
+.menu { min-width: 300px; }
+.menu button small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; white-space: normal; }
+.props-desc { margin: 0; padding: 8px 14px 0; color: var(--muted); font-size: 12px; }
+
+/* Ayarlar: dil satırı */
+#settingsDlg .set-row .lang { width: auto; min-width: 140px; }
+
+/* Kurulum sihirbazı */
+.wiz { width: 520px; max-width: calc(100vw - 40px); }
+.wiz-head { display: flex; justify-content: space-between; align-items: baseline; }
+.wiz-dots { color: var(--accent); letter-spacing: 3px; font-size: 11px; }
+.wiz-body { min-height: 190px; display: flex; flex-direction: column; gap: 12px; }
+.wiz-body p { margin: 0; line-height: 1.5; }
+.wiz-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.wiz-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.wiz .meter.big { height: 14px; }
+.wiz-skip { margin-right: auto; color: var(--muted); }
+.ok-msg { color: var(--ok); }
+.muted.small, .small { font-size: 12px; }
+.wiz-body .err-msg { padding: 0; }

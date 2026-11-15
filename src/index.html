@@ -8,12 +8,16 @@
 </head>
 <body data-engine="starting">
   <header class="top">
-    <div class="brand"><span class="dot" id="statusDot"></span><b>MicDeck</b><span class="status" id="statusText"></span></div>
+    <div class="brand"><span class="dot" id="statusDot"></span><b>MicDeck</b><span class="status" id="statusText"></span>
+      <div class="seg mode" id="modeSeg" role="tablist">
+        <button data-v="simple" data-i18n="mode.simple" data-i18n-title="mode.simpleTip"></button>
+        <button data-v="advanced" data-i18n="mode.advanced" data-i18n-title="mode.advancedTip"></button>
+      </div>
+    </div>
     <div class="top-actions">
       <button class="btn" id="muteBtn" aria-pressed="false"></button>
       <button class="btn ghost" id="calibBtn" data-i18n="cal.button" data-i18n-title="cal.tip"></button>
       <button class="btn ghost" id="testBtn" data-i18n="test.button" data-i18n-title="test.tip"></button>
-      <select id="langSel" class="lang" data-i18n-title="top.lang"></select>
       <button class="btn ghost" id="helpBtn" data-i18n="top.help"></button>
       <button class="btn ghost icon-btn" id="settingsBtn" data-i18n-title="set.title">⚙</button>
       <button class="btn" id="bypassBtn" aria-pressed="false"></button>
@@ -52,11 +56,44 @@
     <canvas id="spec" height="110"></canvas>
   </section>
 
-  <div class="warn" id="cableWarn" hidden>
-    <span id="cableText"></span> <button class="link" id="cableHelp" data-i18n="warn.how"></button>
-  </div>
+  <div class="route" id="route"><span id="routeText"></span> <button class="link" id="routeAction"></button></div>
 
-  <main class="rack">
+  <main class="simple" id="simplePanel" hidden>
+    <div class="s-card">
+      <div class="s-title" data-i18n="s.noise"></div>
+      <p class="s-desc" data-i18n="s.noiseDesc"></p>
+      <div class="seg big" data-key="noise">
+        <button data-v="off" data-i18n="s.off"></button><button data-v="light" data-i18n="s.light"></button><button data-v="strong" data-i18n="s.strong"></button>
+      </div>
+    </div>
+    <div class="s-card">
+      <div class="s-title"><span data-i18n="s.level"></span><span class="s-val" id="sLevelVal"></span></div>
+      <p class="s-desc" data-i18n="s.levelDesc"></p>
+      <input type="range" id="sLevel" min="-12" max="24" step="1">
+    </div>
+    <div class="s-card">
+      <div class="s-title"><label class="switch big"><input type="checkbox" id="sGate"><span data-i18n="s.gate"></span></label></div>
+      <p class="s-desc" data-i18n="s.gateDesc"></p>
+      <div class="s-sub" id="sSensWrap">
+        <div class="s-row"><span data-i18n="s.sens"></span><span class="s-val" id="sSensVal"></span></div>
+        <input type="range" id="sSens" min="0" max="100" step="1">
+        <p class="s-hint" data-i18n="s.sensHint"></p>
+      </div>
+    </div>
+    <div class="s-card">
+      <div class="s-title" data-i18n="s.tone"></div>
+      <p class="s-desc" data-i18n="s.toneDesc"></p>
+      <div class="seg big" data-key="tone">
+        <button data-v="warm" data-i18n="s.warm"></button><button data-v="natural" data-i18n="s.natural"></button><button data-v="clear" data-i18n="s.clear"></button>
+      </div>
+    </div>
+    <div class="s-foot">
+      <button class="btn primary" id="sCalib" data-i18n="s.calib"></button>
+      <span class="muted" data-i18n="s.calibTip"></span>
+    </div>
+  </main>
+
+  <main class="rack" id="rack">
     <section class="list-panel">
       <div class="list-head">
         <h2 data-i18n="list.title"></h2>
@@ -89,10 +126,14 @@
     </div>
   </dialog>
 
-  <dialog id="helpDlg">
-    <h3 data-i18n="help.title"></h3>
-    <ol id="helpSteps"></ol>
-    <div class="dlg-actions"><button class="btn small" id="helpClose" data-i18n="help.ok"></button></div>
+  <dialog id="wizDlg" class="wiz">
+    <div class="wiz-head"><h3 id="wizTitle"></h3><span class="wiz-dots" id="wizDots"></span></div>
+    <div class="wiz-body" id="wizBody"></div>
+    <div class="dlg-actions">
+      <button class="link wiz-skip" id="wizSkip" data-i18n="wiz.skip"></button>
+      <button class="btn small ghost" id="wizBack" data-i18n="wiz.back"></button>
+      <button class="btn small primary" id="wizNext"></button>
+    </div>
   </dialog>
 
   <dialog id="calibDlg">
@@ -135,6 +176,8 @@
 
   <dialog id="settingsDlg">
     <h3 data-i18n="set.title"></h3>
+    <div class="set-row"><span data-i18n="set.lang"></span><select id="langSel" class="lang"></select></div>
+    <div id="setDesktop" hidden>
     <div class="set-row" id="autostartWrap" hidden>
       <label class="switch"><input type="checkbox" id="autostart"><span data-i18n="top.autostart"></span></label>
     </div>
@@ -147,6 +190,7 @@
     <div class="set-row">
       <label class="switch"><input type="checkbox" id="autoUpdate"><span data-i18n="set.autoUpdate"></span></label>
       <button class="btn small ghost" id="checkNow" data-i18n="set.checkNow"></button>
+    </div>
     </div>
     <p class="muted small" id="versionText"></p>
     <div class="dlg-actions"><button class="btn small" id="settingsClose" data-i18n="help.ok"></button></div>

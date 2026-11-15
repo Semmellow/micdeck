@@ -8,6 +8,7 @@ const sel = (key, label, options, def) => ({ key, label, kind: 'sel', options, d
 
 export const FILTER_TYPES = {
   noise_suppress_filter_v2: {
+    desc: tx('Klavye, fan, klima gibi sürekli arka plan seslerini siler.', 'Removes steady background noise like keyboards, fans and AC.'),
     name: tx('Gürültü Bastırma', 'Noise Suppression'),
     params: [
       sel('method', tx('Yöntem', 'Method'), [
@@ -19,6 +20,7 @@ export const FILTER_TYPES = {
     ],
   },
   noise_gate_filter: {
+    desc: tx('Konuşmadığında mikrofonu kapatır; sessizlikteki fısıltıyı keser.', "Mutes the mic when you're not talking, cutting the hiss between words."),
     name: tx('Gürültü Kapısı', 'Noise Gate'),
     params: [
       num('close_threshold', tx('Kapanma Eşiği', 'Close Threshold'), -96, 0, 1, -32, 'dB'),
@@ -29,6 +31,7 @@ export const FILTER_TYPES = {
     ],
   },
   compressor_filter: {
+    desc: tx('Yüksek sesleri bastırıp sesini dengeler; bağırınca patlamaz.', "Evens out your volume so loud moments don't blast."),
     name: tx('Sıkıştırıcı', 'Compressor'),
     params: [
       num('ratio', tx('Oran', 'Ratio'), 1, 32, 0.5, 10, ':1'),
@@ -39,6 +42,7 @@ export const FILTER_TYPES = {
     ],
   },
   limiter_filter: {
+    desc: tx('Sesin belirlenen seviyeyi asla aşmamasını sağlar.', 'Makes sure your audio never goes above a set level.'),
     name: tx('Sınırlayıcı', 'Limiter'),
     params: [
       num('threshold', tx('Eşik', 'Threshold'), -60, 0, 1, -6, 'dB'),
@@ -46,6 +50,7 @@ export const FILTER_TYPES = {
     ],
   },
   expander_filter: {
+    desc: tx('Kısık sesleri daha da kısar; kapıdan daha yumuşak çalışır.', 'Makes quiet sounds quieter; a gentler alternative to the gate.'),
     name: tx('Genişletici', 'Expander'),
     params: [
       sel('presets', tx('Ön Ayarlar', 'Presets'), [['expander', tx('Genişletici', 'Expander')], ['gate', tx('Kapı', 'Gate')]], 'expander'),
@@ -61,6 +66,7 @@ export const FILTER_TYPES = {
     presetDefaults: { expander: { ratio: 2, release_time: 50 }, gate: { ratio: 10, release_time: 125 } },
   },
   upward_compressor_filter: {
+    desc: tx('Kısık sesleri yükseltir; fısıltılar daha duyulur olur.', 'Lifts quiet sounds so soft speech is easier to hear.'),
     name: tx('Yukarı Doğru Sıkıştırıcı', 'Upward Compressor'),
     params: [
       num('ratio', tx('Oran', 'Ratio'), 0, 1, 0.01, 0.5, ':1'),
@@ -72,6 +78,7 @@ export const FILTER_TYPES = {
     ],
   },
   basic_eq_filter: {
+    desc: tx('Bas, orta ve tizi ayrı ayrı ayarlar.', 'Adjusts bass, mids and treble separately.'),
     name: tx('3 Bantlı Ekolayzır', '3-Band Equalizer'),
     params: [
       num('low', tx('Düşük', 'Low'), -20, 20, 0.1, 0, 'dB'),
@@ -80,13 +87,19 @@ export const FILTER_TYPES = {
     ],
   },
   gain_filter: {
+    desc: tx('Mikrofonun ses seviyesini yükseltir ya da düşürür.', 'Makes your microphone louder or quieter.'),
     name: tx('Kazanç', 'Gain'),
     params: [num('db', tx('Kazanç', 'Gain'), -30, 30, 0.1, 0, 'dB')],
   },
-  invert_polarity_filter: { name: tx('Polariteyi Ters Çevir', 'Invert Polarity'), params: [] },
+  invert_polarity_filter: {
+    desc: tx('Ses dalgasını ters çevirir; nadiren gerekir.', 'Flips the waveform; rarely needed.'),
+    name: tx('Polariteyi Ters Çevir', 'Invert Polarity'),
+    params: [],
+  },
 
   // --- MicDeck'e özel filtreler (OBS'te yok) ---
   highpass_filter: {
+    desc: tx('Uğultuyu, masa darbelerini ve rüzgâr gürültüsünü keser.', 'Cuts rumble, desk thumps and wind noise.'),
     name: tx('Alçak Frekans Kesici', 'High-Pass Filter'),
     params: [
       { ...num('cutoff', tx('Kesim Frekansı', 'Cutoff'), 20, 400, 1, 80, 'Hz'), log: true },
@@ -94,6 +107,7 @@ export const FILTER_TYPES = {
     ],
   },
   deesser_filter: {
+    desc: tx('Sert "s" ve "ş" seslerini yumuşatır.', 'Softens harsh "s" and "sh" sounds.'),
     name: tx('Sibilans Giderici', 'De-esser'),
     params: [
       { ...num('frequency', tx('Frekans', 'Frequency'), 3000, 10000, 100, 6000, 'Hz'), log: true },
@@ -102,6 +116,7 @@ export const FILTER_TYPES = {
     ],
   },
   parametric_eq_filter: {
+    desc: tx('Sesin tonunu frekans frekans ince ayarlar.', 'Fine-tunes the tone of your voice band by band.'),
     name: tx('Parametrik Ekolayzır', 'Parametric Equalizer'),
     params: [
       { ...num('ls_freq', tx('Alt Raf Frekansı', 'Low Shelf Freq'), 20, 500, 1, 120, 'Hz'), log: true },
@@ -139,6 +154,8 @@ export function defaultParams(type, overrides = {}) {
 
 let counter = 0;
 export const newId = () => `f${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export const typeDesc = (type) => L(FILTER_TYPES[type]?.desc || '');
 
 export function makeFilter(type, name, overrides = {}, enabled = true) {
   return { id: newId(), type, name: name || typeName(type), enabled, params: defaultParams(type, overrides) };
