@@ -24,7 +24,11 @@ state.presets ??= [];
 state.hotkeys ??= { mute: 'CommandOrControl+Alt+M', bypass: 'CommandOrControl+Alt+B' };
 state.autoUpdate ??= true;
 // 1.3 öncesinden gelen kullanıcılar alıştıkları gelişmiş ekranda kalır; yeni kullanıcılar basit modla ve sihirbazla başlar
-state.mode ??= 'advanced';
+if (!state.mode) {
+  // Mevcut kullanıcı: kendi zinciri var; Gelişmiş'e geçişte basit ayarlar bu zincirin üzerine YAZILMAMALI
+  state.mode = 'advanced';
+  state.advTouched = true;
+}
 state.wizardDone ??= true;
 state.simple = normalizeSimple(state.simple);
 let simpleChain = buildSimpleChain(state.simple, makeFilter);
