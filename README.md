@@ -1,0 +1,100 @@
+# MikFX
+
+**OBS Studio's microphone filters, for every app.** MikFX runs your microphone through the same filters you use in OBS (RNNoise noise suppression, noise gate, compressor, limiter, expander, 3-band EQ…) in real time. The cleaned-up audio then goes to Discord, Zoom, Teams, recording apps, and any other app that uses a microphone. It runs on macOS and Windows.
+
+[Türkçe](README.tr.md) · [**Download**](https://github.com/Semmellow/mikfx/releases/latest)
+
+![MikFX](docs/screenshot-en.png)
+
+```
+Microphone ──► MikFX (filter chain) ──► Virtual cable ──► Discord / Zoom / recording / …
+                                    └──► (optional) your headphones: "Monitor"
+```
+
+## Features
+
+- **The same filters as OBS:** Noise Suppression (RNNoise), Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band Equalizer, Gain and Invert Polarity. The algorithms are ported from OBS's own source code, with the same settings, ranges and defaults.
+- **Import from OBS in one click:** MikFX finds your OBS scene collections and copies your mic's filters with their exact settings.
+- **Runs in the background:** closing the window keeps MikFX running in the menu bar (macOS) or system tray (Windows).
+- **Starts with your computer** (you can turn this off) and opens hidden in the background.
+- **Low CPU and low latency:** filters run on the real-time audio thread and add about 10–20 ms.
+- **Languages:** English and Turkish.
+
+## Install
+
+### 1. Install a free virtual audio cable (one time)
+
+MikFX sends the processed audio to a virtual audio device, and your apps use that device as their microphone.
+
+| | Install | MikFX output | Microphone in Discord etc. |
+|---|---|---|---|
+| **macOS** | [BlackHole 2ch](https://existential.audio/blackhole/) (or `brew install blackhole-2ch`) | `BlackHole 2ch` | `BlackHole 2ch` |
+| **Windows** | [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (restart your PC afterwards) | `CABLE Input` | `CABLE Output` |
+
+MikFX detects the cable and selects it as the output automatically.
+
+### 2. Install MikFX
+
+Download the latest version from [**Releases**](https://github.com/Semmellow/mikfx/releases/latest).
+
+**macOS:** Download `MikFX-x.y.z-mac-arm64.dmg` (Apple Silicon: M1/M2/M3/M4) or `MikFX-x.y.z-mac-x64.dmg` (Intel). Open it and drag **MikFX** onto **Applications**.
+
+The app is not notarized by Apple, so the first launch is blocked:
+
+1. Open MikFX once and close the warning.
+2. Go to **System Settings → Privacy & Security** and click **Open Anyway** next to MikFX.
+3. Allow microphone access when asked.
+
+**Windows:** Download `MikFX-Setup-x.y.z.exe` and run it. It installs with one click and starts MikFX. The installer is not code-signed, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
+
+### 3. Set up your apps
+
+- **Discord:** Settings → Voice & Video → **Input Device**: `BlackHole 2ch` (macOS) or `CABLE Output` (Windows).
+- **Turn off Discord's own filters:** Noise Suppression, Echo Cancellation and Automatic Gain Control. Otherwise your voice gets processed twice.
+- **Other apps** (Zoom, OBS, QuickTime, Audacity…): choose the same device as the microphone.
+
+## Usage
+
+- **Add a filter:** the **+** button opens the same filter list as OBS. **−** removes the selected filter, **↑ ↓** reorder, and the checkbox turns a filter on or off. Changes are heard instantly.
+- **Import from OBS:** pick your mic source and press **Replace** (or **Append**). MikFX looks in:
+  - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`
+  - Windows: `%APPDATA%\obs-studio\basic\scenes\`
+
+  You can also choose a scene collection `.json` file by hand.
+- **Filters: ON/OFF:** bypasses the whole chain, so you can compare before and after.
+- **Monitor:** plays the processed audio to your headphones.
+- **Quiet microphone?** If the gate cuts your voice, lower the Noise Gate's *Open/Close Threshold* or raise the input level in your system sound settings.
+
+## OBS compatibility
+
+| Filter | OBS source | Notes |
+|---|---|---|
+| Noise Suppression: RNNoise | `noise-suppress-filter.c` | xiph RNNoise 0.2, the same model OBS uses, bundled as WebAssembly |
+| Noise Suppression: Speex-like | | A low-CPU spectral suppressor with the same "suppression level" setting. It is not Speex itself |
+| Noise Gate | `noise-gate-filter.c` | Same algorithm |
+| Compressor / Limiter | `compressor-filter.c`, `limiter-filter.c` | Same algorithm (no sidechain) |
+| Expander / Upward Compressor | `expander-filter.c` | RMS/peak detection, knee, presets |
+| 3-Band Equalizer | `eq-filter.c` | Same algorithm (800 Hz / 5 kHz crossover) |
+| Gain, Invert Polarity | `gain-filter.c`, `invert-polarity.c` | |
+
+Not supported: VST 2.x plug-ins, the NVIDIA denoiser (imported as RNNoise) and sidechain.
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install
+npm start            # run in development mode
+npm test             # DSP and OBS import tests
+npm run dist:mac     # on macOS  → dist/*.dmg
+npm run dist:win     # on Windows → dist/*.exe
+```
+
+Pushing a `v*` tag builds both platforms on GitHub Actions and publishes a release.
+
+## License
+
+GPL-2.0-or-later (see [LICENSE](LICENSE)). The filter algorithms follow OBS Studio (GPL-2.0). RNNoise © Xiph.Org Foundation (BSD-3-Clause), WebAssembly build © Jitsi (Apache-2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+MikFX is not affiliated with or endorsed by the OBS Project.

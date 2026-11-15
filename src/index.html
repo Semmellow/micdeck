@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:">
+  <title>MikFX</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-engine="starting">
+  <header class="top">
+    <div class="brand"><span class="dot" id="statusDot"></span><b>MikFX</b><span class="status" id="statusText"></span></div>
+    <div class="top-actions">
+      <label class="switch" id="autostartWrap" data-i18n-title="top.autostartTip" hidden>
+        <input type="checkbox" id="autostart"><span data-i18n="top.autostart"></span>
+      </label>
+      <select id="langSel" class="lang" data-i18n-title="top.lang"></select>
+      <button class="btn ghost" id="helpBtn" data-i18n="top.help"></button>
+      <button class="btn" id="bypassBtn" aria-pressed="false"></button>
+    </div>
+  </header>
+
+  <section class="io">
+    <div class="field">
+      <label for="inputSel" data-i18n="io.mic"></label>
+      <select id="inputSel"></select>
+      <div class="meter"><div class="bar" id="inBar"></div><span class="db" id="inDb">-∞</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="field">
+      <label for="outputSel" data-i18n="io.out"></label>
+      <select id="outputSel"></select>
+      <div class="meter"><div class="bar" id="outBar"></div><span class="db" id="outDb">-∞</span></div>
+    </div>
+    <div class="field monitor">
+      <label class="switch"><input type="checkbox" id="monitorOn"><span data-i18n="io.monitor"></span></label>
+      <select id="monitorSel"></select>
+    </div>
+  </section>
+
+  <div class="warn" id="cableWarn" hidden>
+    <span id="cableText"></span> <button class="link" id="cableHelp" data-i18n="warn.how"></button>
+  </div>
+
+  <main class="rack">
+    <section class="list-panel">
+      <h2 data-i18n="list.title"></h2>
+      <ul id="filterList" class="filter-list"></ul>
+      <div class="empty" id="emptyHint" data-i18n-html="list.empty"></div>
+      <div class="toolbar">
+        <div class="add-wrap">
+          <button class="icon" id="addBtn" data-i18n-title="list.add">+</button>
+          <div class="menu" id="addMenu" hidden></div>
+        </div>
+        <button class="icon" id="removeBtn" data-i18n-title="list.remove">−</button>
+        <button class="icon" id="upBtn" data-i18n-title="list.up">↑</button>
+        <button class="icon" id="downBtn" data-i18n-title="list.down">↓</button>
+        <button class="btn small" id="importBtn" data-i18n="list.import"></button>
+      </div>
+    </section>
+    <section class="props-panel" id="props"></section>
+  </main>
+
+  <dialog id="importDlg">
+    <h3 data-i18n="imp.title"></h3>
+    <p class="muted" id="importInfo"></p>
+    <div id="importList"></div>
+    <div class="dlg-actions">
+      <label class="btn ghost small"><span data-i18n="imp.file"></span><input type="file" id="importFile" accept=".json" hidden></label>
+      <button class="btn small" id="importClose" data-i18n="imp.close"></button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDlg">
+    <h3 data-i18n="help.title"></h3>
+    <ol id="helpSteps"></ol>
+    <div class="dlg-actions"><button class="btn small" id="helpClose" data-i18n="help.ok"></button></div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+  <audio id="monitorEl" hidden></audio>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

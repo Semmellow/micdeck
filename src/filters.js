@@ -1,0 +1,123 @@
+// OBS ses filtrelerinin katalogu: OBS kimlikleri, ayar anahtarları, aralıklar ve varsayılanlar.
+// Ayar anahtarları OBS'in sahne koleksiyonu JSON'undakilerle birebir aynıdır. Adlar: {tr, en} (en = OBS'teki ad).
+import { L } from './i18n.js';
+
+const tx = (tr, en) => ({ tr, en });
+const num = (key, label, min, max, step, def, unit = '') => ({ key, label, kind: 'num', min, max, step, def, unit });
+const sel = (key, label, options, def) => ({ key, label, kind: 'sel', options, def });
+
+export const FILTER_TYPES = {
+  noise_suppress_filter_v2: {
+    name: tx('Gürültü Bastırma', 'Noise Suppression'),
+    params: [
+      sel('method', tx('Yöntem', 'Method'), [
+        ['rnnoise', tx('RNNoise (iyi kalite, daha fazla CPU)', 'RNNoise (good quality, more CPU usage)')],
+        ['speex', tx('Speex benzeri (düşük CPU, düşük kalite)', 'Speex-like (low CPU usage, lower quality)')],
+      ], 'rnnoise'),
+      { ...num('suppress_level', tx('Bastırma Seviyesi', 'Suppression Level'), -60, 0, 1, -30, 'dB'), showIf: { method: 'speex' } },
+    ],
+  },
+  noise_gate_filter: {
+    name: tx('Gürültü Kapısı', 'Noise Gate'),
+    params: [
+      num('close_threshold', tx('Kapanma Eşiği', 'Close Threshold'), -96, 0, 1, -32, 'dB'),
+      num('open_threshold', tx('Açılma Eşiği', 'Open Threshold'), -96, 0, 1, -26, 'dB'),
+      num('attack_time', tx('Saldırı Süresi', 'Attack Time'), 0, 10000, 1, 25, 'ms'),
+      num('hold_time', tx('Bekleme Süresi', 'Hold Time'), 0, 10000, 1, 200, 'ms'),
+      num('release_time', tx('Bırakma Süresi', 'Release Time'), 0, 10000, 1, 150, 'ms'),
+    ],
+  },
+  compressor_filter: {
+    name: tx('Sıkıştırıcı', 'Compressor'),
+    params: [
+      num('ratio', tx('Oran', 'Ratio'), 1, 32, 0.5, 10, ':1'),
+      num('threshold', tx('Eşik', 'Threshold'), -60, 0, 1, -18, 'dB'),
+      num('attack_time', tx('Saldırı', 'Attack'), 1, 500, 1, 6, 'ms'),
+      num('release_time', tx('Bırakma', 'Release'), 1, 1000, 1, 60, 'ms'),
+      num('output_gain', tx('Çıkış Kazancı', 'Output Gain'), -32, 32, 1, 0, 'dB'),
+    ],
+  },
+  limiter_filter: {
+    name: tx('Sınırlayıcı', 'Limiter'),
+    params: [
+      num('threshold', tx('Eşik', 'Threshold'), -60, 0, 1, -6, 'dB'),
+      num('release_time', tx('Bırakma', 'Release'), 1, 1000, 1, 60, 'ms'),
+    ],
+  },
+  expander_filter: {
+    name: tx('Genişletici', 'Expander'),
+    params: [
+      sel('presets', tx('Ön Ayarlar', 'Presets'), [['expander', tx('Genişletici', 'Expander')], ['gate', tx('Kapı', 'Gate')]], 'expander'),
+      num('ratio', tx('Oran', 'Ratio'), 1, 20, 0.1, 2, ':1'),
+      num('threshold', tx('Eşik', 'Threshold'), -60, 0, 0.1, -40, 'dB'),
+      num('attack_time', tx('Saldırı', 'Attack'), 1, 100, 1, 10, 'ms'),
+      num('release_time', tx('Bırakma', 'Release'), 1, 1000, 1, 50, 'ms'),
+      num('output_gain', tx('Çıkış Kazancı', 'Output Gain'), -32, 32, 0.1, 0, 'dB'),
+      num('knee_width', tx('Diz Genişliği', 'Knee Width'), 0, 20, 1, 10, 'dB'),
+      sel('detector', tx('Algılama', 'Detection'), [['RMS', 'RMS'], ['peak', tx('Tepe', 'Peak')]], 'RMS'),
+    ],
+    // OBS'te ön ayar değişince oran ve bırakma varsayılanları değişir
+    presetDefaults: { expander: { ratio: 2, release_time: 50 }, gate: { ratio: 10, release_time: 125 } },
+  },
+  upward_compressor_filter: {
+    name: tx('Yukarı Doğru Sıkıştırıcı', 'Upward Compressor'),
+    params: [
+      num('ratio', tx('Oran', 'Ratio'), 0, 1, 0.01, 0.5, ':1'),
+      num('threshold', tx('Eşik', 'Threshold'), -60, 0, 0.1, -20, 'dB'),
+      num('attack_time', tx('Saldırı', 'Attack'), 1, 100, 1, 10, 'ms'),
+      num('release_time', tx('Bırakma', 'Release'), 1, 1000, 1, 50, 'ms'),
+      num('output_gain', tx('Çıkış Kazancı', 'Output Gain'), -32, 32, 0.1, 0, 'dB'),
+      num('knee_width', tx('Diz Genişliği', 'Knee Width'), 0, 20, 1, 10, 'dB'),
+    ],
+  },
+  basic_eq_filter: {
+    name: tx('3 Bantlı Ekolayzır', '3-Band Equalizer'),
+    params: [
+      num('low', tx('Düşük', 'Low'), -20, 20, 0.1, 0, 'dB'),
+      num('mid', tx('Orta', 'Mid'), -20, 20, 0.1, 0, 'dB'),
+      num('high', tx('Yüksek', 'High'), -20, 20, 0.1, 0, 'dB'),
+    ],
+  },
+  gain_filter: {
+    name: tx('Kazanç', 'Gain'),
+    params: [num('db', tx('Kazanç', 'Gain'), -30, 30, 0.1, 0, 'dB')],
+  },
+  invert_polarity_filter: { name: tx('Polariteyi Ters Çevir', 'Invert Polarity'), params: [] },
+};
+
+// OBS'teki "+" menüsünün sırası
+export const ADD_MENU_ORDER = [
+  'compressor_filter', 'expander_filter', 'gain_filter', 'invert_polarity_filter', 'limiter_filter',
+  'noise_gate_filter', 'noise_suppress_filter_v2', 'basic_eq_filter', 'upward_compressor_filter',
+];
+
+export const typeName = (type) => L(FILTER_TYPES[type].name);
+
+export function defaultParams(type, overrides = {}) {
+  const p = {};
+  for (const d of FILTER_TYPES[type].params) p[d.key] = d.def;
+  const preset = overrides.presets ?? p.presets;
+  Object.assign(p, FILTER_TYPES[type].presetDefaults?.[preset]);
+  return { ...p, ...overrides };
+}
+
+let counter = 0;
+export const newId = () => `f${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export function makeFilter(type, name, overrides = {}, enabled = true) {
+  return { id: newId(), type, name: name || typeName(type), enabled, params: defaultParams(type, overrides) };
+}
+
+// Zincirde aynı isim varsa OBS gibi "Ad 2", "Ad 3"...
+export function uniqueName(chain, base) {
+  const names = new Set(chain.map((f) => f.name));
+  if (!names.has(base)) return base;
+  for (let i = 2; ; i++) if (!names.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
+// Dil değişince: varsayılan adı değiştirilmemiş filtreleri yeni dile çevir ("Gürültü Kapısı 2" -> "Noise Gate 2")
+export function translateDefaultName(f) {
+  const names = Object.values(FILTER_TYPES[f.type].name);
+  const m = /^(.*?)( \d+)?$/.exec(f.name);
+  return m && names.includes(m[1]) ? typeName(f.type) + (m[2] || '') : f.name;
+}

@@ -1,0 +1,26 @@
+**OBS Studio's microphone filters for every app: Discord, Zoom, recording and more.** · [Türkçe aşağıda](#türkçe)
+
+### Download
+| Platform | File |
+|---|---|
+| macOS – Apple Silicon (M1/M2/M3/M4) | `MikFX-*-mac-arm64.dmg` |
+| macOS – Intel | `MikFX-*-mac-x64.dmg` |
+| Windows 10/11 (64-bit) | `MikFX-Setup-*.exe` |
+
+**Before you start:** install a free virtual audio cable. On macOS use [BlackHole 2ch](https://existential.audio/blackhole/); on Windows use [VB-Audio Virtual Cable](https://vb-audio.com/Cable/). Then choose it as the microphone in Discord etc. Full guide: [README](https://github.com/Semmellow/mikfx#readme).
+
+- **macOS:** open the DMG and drag MikFX into Applications. On the first launch, go to *System Settings → Privacy & Security → Open Anyway* (the app is not notarized by Apple).
+- **Windows:** run the installer. If SmartScreen appears, click *More info → Run anyway* (the installer is not code-signed).
+
+### What's included
+RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band EQ, Gain and Invert Polarity (ported from OBS) · one-click import of your OBS filters · runs in the background and starts with your computer · English and Turkish.
+
+---
+
+### Türkçe
+**OBS Studio'nun mikrofon filtreleri her uygulamada: Discord, Zoom, kayıt ve daha fazlası.**
+
+**Başlamadan önce:** ücretsiz bir sanal ses kablosu kur. macOS için [BlackHole 2ch](https://existential.audio/blackhole/), Windows için [VB-Audio Virtual Cable](https://vb-audio.com/Cable/). Sonra Discord vb.'de mikrofon olarak bu kabloyu seç. Ayrıntılı kılavuz: [README](https://github.com/Semmellow/mikfx/blob/main/README.tr.md).
+
+- **macOS:** DMG'yi aç ve MikFX'i Uygulamalar klasörüne sürükle. İlk açılışta *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç*'a tıkla (uygulama Apple tarafından onaylanmadı).
+- **Windows:** Kurulum dosyasını çalıştır. SmartScreen uyarısı çıkarsa *Ek bilgi → Yine de çalıştır*'a tıkla (kurulum dosyası dijital olarak imzalı değil).

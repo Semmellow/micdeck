@@ -1,0 +1,37 @@
+name: windows-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Windows kurulum dosyasını derle
+        run: npx electron-builder --win nsis --x64 --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Sessiz kurulum
+        shell: pwsh
+        run: |
+          $setup = Get-Item "dist\*.exe" | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter MikFX.exe | Select-Object FullName
+      - run: npm install --no-save --no-audit --no-fund playwright-core
+      - name: Duman testi
+        run: node test/win-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test-sonuclari
+          path: smoke-out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MikFX-Windows-kurulum
+          path: dist/*.exe

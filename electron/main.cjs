@@ -1,0 +1,184 @@
+// MikFX — Electron ana süreç: pencere, sistem tepsisi, arka planda çalışma, açılışta başlatma.
+const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+
+const isMac = process.platform === 'darwin';
+const isWin = process.platform === 'win32';
+const SRC = path.join(__dirname, '..', 'src');
+const ASSETS = path.join(__dirname, '..', 'assets');
+
+let win = null, tray = null, quitting = false, bypass = false;
+
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on('second-instance', () => showWindow());
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+]);
+
+// ---------- Açılışta başlatma ----------
+function loginOptions() {
+  if (!isWin) return {};
+  // portable .exe geçici klasörden çalışır; gerçek dosya yolu bu değişkende
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  const args = app.isPackaged ? ['--hidden'] : [app.getAppPath(), '--hidden'];
+  return { path: exe, args };
+}
+const getAutostart = () => app.getLoginItemSettings(loginOptions()).openAtLogin;
+function setAutostart(on) {
+  app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, ...loginOptions() });
+  buildTrayMenu();
+}
+function startedAtLogin() {
+  if (process.argv.includes('--hidden')) return true;
+  if (isMac) { const s = app.getLoginItemSettings(); return !!(s.wasOpenedAtLogin || s.wasOpenedAsHidden); }
+  return false;
+}
+
+// İlk çalıştırmada açılışta başlatmayı etkinleştir (kullanıcı sonradan kapatabilir)
+function firstRunSetup() {
+  const file = path.join(app.getPath('userData'), 'settings.json');
+  let s = {};
+  try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  if (!s.autostartInitialized) {
+    setAutostart(true);
+    s.autostartInitialized = true;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(s));
+  }
+}
+
+// ---------- OBS sahne koleksiyonları ----------
+function obsScenesDir() {
+  if (isMac) return path.join(app.getPath('home'), 'Library', 'Application Support', 'obs-studio', 'basic', 'scenes');
+  if (isWin) return path.join(app.getPath('appData'), 'obs-studio', 'basic', 'scenes');
+  return path.join(app.getPath('home'), '.config', 'obs-studio', 'basic', 'scenes');
+}
+function obsCollections() {
+  const dir = obsScenesDir();
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.json')); } catch { return []; }
+  return files
+    .map((f) => { const p = path.join(dir, f); return { name: f.replace(/\.json$/i, ''), mtime: fs.statSync(p).mtimeMs, content: fs.readFileSync(p, 'utf8') }; })
+    .sort((a, b) => b.mtime - a.mtime)
+    .map(({ name, content }) => ({ name, content }));
+}
+
+// ---------- Pencere & tepsi ----------
+function createWindow(show) {
+  win = new BrowserWindow({
+    width: 980, height: 660, minWidth: 760, minHeight: 520, show: false,
+    title: 'MikFX', backgroundColor: '#15161a', autoHideMenuBar: true,
+    icon: path.join(ASSETS, 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true, sandbox: true, nodeIntegration: false,
+      backgroundThrottling: false, // pencere gizliyken ses işleme yavaşlamasın
+      autoplayPolicy: 'no-user-gesture-required',
+    },
+  });
+  win.loadURL('app://mikfx/index.html');
+  win.once('ready-to-show', () => { if (show) showWindow(); });
+  win.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault(); // kapatınca arka planda çalışmaya devam et
+    win.hide();
+    if (isMac) app.dock?.hide();
+  });
+  // Pencere başka bir yolla yok edilirse (ör. sayfa içinden window.close) ses işleme durmasın: gizli olarak yeniden oluştur
+  win.on('closed', () => { win = null; if (!quitting) createWindow(false); });
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+
+function showWindow() {
+  if (!win) return;
+  if (isMac) app.dock?.show();
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+}
+
+function trayIcon() {
+  if (isMac) {
+    const img = nativeImage.createFromPath(path.join(ASSETS, 'trayTemplate.png'));
+    img.setTemplateImage(true);
+    return img;
+  }
+  return nativeImage.createFromPath(path.join(ASSETS, 'tray.png'));
+}
+
+// Tepsi menüsü metinleri; dil arayüzden bildirilir, o zamana kadar sistem dili kullanılır
+const TRAY = {
+  tr: { show: 'MikFX\'i göster', filters: 'Filtreler açık', autostart: 'Açılışta başlat', quit: 'Çıkış', on: 'MikFX — filtreler açık', off: 'MikFX — filtreler kapalı' },
+  en: { show: 'Show MikFX', filters: 'Filters on', autostart: 'Start at login', quit: 'Quit', on: 'MikFX — filters on', off: 'MikFX — filters off' },
+};
+let lang = 'en';
+
+function buildTrayMenu() {
+  if (!tray) return;
+  const s = TRAY[lang] || TRAY.en;
+  tray.setToolTip(bypass ? s.off : s.on);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: s.show, click: showWindow },
+    { label: s.filters, type: 'checkbox', checked: !bypass, click: () => win?.webContents.send('toggle-bypass') },
+    { label: s.autostart, type: 'checkbox', checked: getAutostart(), click: (i) => setAutostart(i.checked) },
+    { type: 'separator' },
+    { label: s.quit, click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+// ---------- Başlangıç ----------
+app.whenReady().then(async () => {
+  protocol.handle('app', (req) => {
+    const { pathname } = new URL(req.url);
+    const file = path.normalize(path.join(SRC, decodeURIComponent(pathname)));
+    if (!file.startsWith(SRC + path.sep)) return new Response('Forbidden', { status: 403 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+
+  const allowed = new Set(['media', 'speaker-selection']);
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => {
+    if (perm === 'media') return cb(!(details.mediaTypes || []).includes('video'));
+    cb(allowed.has(perm));
+  });
+  session.defaultSession.setPermissionCheckHandler((_wc, perm) => allowed.has(perm));
+
+  if (isMac) {
+    await systemPreferences.askForMediaAccess('microphone').catch(() => false);
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+  } else {
+    Menu.setApplicationMenu(null);
+  }
+
+  powerSaveBlocker.start('prevent-app-suspension'); // macOS App Nap ses işlemeyi yavaşlatmasın
+
+  ipcMain.handle('autostart:get', () => getAutostart());
+  ipcMain.handle('autostart:set', (_e, on) => { setAutostart(on); return getAutostart(); });
+  ipcMain.handle('obs:collections', () => obsCollections());
+  ipcMain.on('bypass:state', (_e, v) => { bypass = !!v; buildTrayMenu(); });
+  ipcMain.on('lang:set', (_e, l) => { if (TRAY[l]) { lang = l; buildTrayMenu(); } });
+  lang = app.getLocale().toLowerCase().startsWith('tr') ? 'tr' : 'en';
+
+  // Filtre zinciri ve aygıt seçimleri: her değişiklikte diske (atomik) yazılır, zorla kapatmada kaybolmaz
+  const stateFile = path.join(app.getPath('userData'), 'mikfx-state.json');
+  ipcMain.on('state:load', (e) => { try { e.returnValue = fs.readFileSync(stateFile, 'utf8'); } catch { e.returnValue = null; } });
+  ipcMain.on('state:save', (_e, json) => {
+    if (typeof json !== 'string' || json.length > 1e6) return;
+    try { fs.writeFileSync(stateFile + '.tmp', json); fs.renameSync(stateFile + '.tmp', stateFile); } catch (err) { console.error(err); }
+  });
+
+  firstRunSetup();
+  const hidden = startedAtLogin();
+  if (hidden && isMac) app.dock?.hide();
+  createWindow(!hidden);
+
+  tray = new Tray(trayIcon());
+  tray.on('click', () => { if (!isMac) showWindow(); });
+  buildTrayMenu();
+});
+
+app.on('activate', () => showWindow()); // macOS: Dock simgesine tıklanınca
+app.on('before-quit', () => { quitting = true; });
+app.on('window-all-closed', () => {}); // pencere kapansa da tepside çalışmaya devam
