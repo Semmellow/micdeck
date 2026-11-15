@@ -97,3 +97,43 @@ test('RNNoise: beyaz gürültüyü güçlü bastırır', async () => {
   const n = noise(SR * 2, 0.05), out = run(rn, n);
   assert.ok(rmsDb(n, SR) - rmsDb(out, SR) > 10, `rnnoise drop ${rmsDb(n, SR) - rmsDb(out, SR)}`);
 });
+
+// --- MicDeck'e özel filtreler ---
+import { biquadMagDb, filterSections } from '../src/worklet/dsp.js';
+
+test('alçak frekans kesici: 24 dB/oct, 80 Hz — 30 Hz kısılır, 1 kHz geçer', () => {
+  const gain = (f) => peakDb(run(createFilter('highpass_filter', SR, { cutoff: 80, slope: '24' }), sine(SR, 0.5, f)), SR / 2) - mulToDb(0.5);
+  assert.ok(gain(30) < -15, `30 Hz ${gain(30)}`);
+  assert.ok(Math.abs(gain(1000)) < 0.5, `1 kHz ${gain(1000)}`);
+  const g12 = peakDb(run(createFilter('highpass_filter', SR, { cutoff: 80, slope: '12' }), sine(SR, 0.5, 30)), SR / 2) - mulToDb(0.5);
+  assert.ok(g12 > gain(30) + 5, '12 dB/oct daha yumuşak kesmeli');
+});
+
+test('parametrik EQ: düzken sesi değiştirmez, +6 dB tepe 1 kHz\'i ~6 dB yükseltir', () => {
+  const flat = sine(4800, 0.3, 700), out = run(createFilter('parametric_eq_filter', SR, {}), flat.slice());
+  for (let i = 0; i < flat.length; i++) assert.equal(out[i], flat[i]);
+  const g = peakDb(run(createFilter('parametric_eq_filter', SR, { p1_freq: 1000, p1_gain: 6, p1_q: 1 }), sine(SR, 0.2, 1000)), SR / 2) - mulToDb(0.2);
+  assert.ok(Math.abs(g - 6) < 0.3, `gain ${g}`);
+  const secs = filterSections('parametric_eq_filter', { hs_freq: 8000, hs_gain: -6 }, SR);
+  const hs = secs.reduce((a, c) => a + biquadMagDb(c, 16000, SR), 0);
+  assert.ok(Math.abs(hs + 6) < 0.6, `yanıt eğrisi 16 kHz ${hs}`);
+});
+
+test('sibilans giderici: yüksek "s" tonunu kısar, kalın sesi bırakır, sessizken şeffaf', () => {
+  const de = () => createFilter('deesser_filter', SR, { frequency: 6000, threshold: -30, reduction: 8 });
+  const hi = peakDb(run(de(), sine(SR, 0.5, 8000)), SR / 2) - mulToDb(0.5);
+  const lo = peakDb(run(de(), sine(SR, 0.5, 300)), SR / 2) - mulToDb(0.5);
+  assert.ok(hi < -4 && hi > -9, `8 kHz ${hi}`);
+  assert.ok(Math.abs(lo) < 0.5, `300 Hz ${lo}`);
+  const quiet = sine(SR / 2, 0.005, 8000), q = run(de(), quiet.slice());
+  assert.ok(Math.abs(peakDb(q, SR / 4) - peakDb(quiet, SR / 4)) < 0.3, 'eşik altında dokunmamalı');
+});
+
+test('RNNoise şiddeti %0: ses 480 örnek gecikmeyle aynen geçer', async () => {
+  const wasm = await loadRnnoise();
+  const s = noise(SR / 2, 0.1), out = run(createFilter('noise_suppress_filter_v2', SR, { method: 'rnnoise', intensity: 0 }, wasm), s.slice());
+  for (let i = 1000; i < s.length; i += 37) assert.ok(Math.abs(out[i] - s[i - 480]) < 1e-6);
+  const half = run(createFilter('noise_suppress_filter_v2', SR, { method: 'rnnoise', intensity: 50 }, wasm), s.slice());
+  const full = run(createFilter('noise_suppress_filter_v2', SR, { method: 'rnnoise', intensity: 100 }, wasm), s.slice());
+  assert.ok(rmsDb(half, SR / 4) > rmsDb(full, SR / 4) + 3, '%50 şiddet daha az bastırmalı');
+});

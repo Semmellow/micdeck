@@ -1,6 +1,6 @@
 # MicDeck
 
-**OBS Studio'nun mikrofon filtreleri, her uygulamada.** MicDeck, OBS'te kullandığın filtreleri (RNNoise gürültü bastırma, gürültü kapısı, sıkıştırıcı, sınırlayıcı, genişletici, 3 bantlı EQ…) mikrofonuna gerçek zamanlı uygular. Temizlenmiş ses Discord, Zoom, Teams, kayıt programları ve mikrofon kullanan diğer tüm uygulamalara gider. macOS ve Windows'ta çalışır.
+**OBS Studio'nun mikrofon filtreleri, her uygulamada.** MicDeck, OBS'te kullandığın filtreleri (RNNoise gürültü bastırma, gürültü kapısı, sıkıştırıcı, sınırlayıcı, genişletici, 3 bantlı EQ…) mikrofonuna gerçek zamanlı uygular. Temizlenmiş ses Discord, Zoom, Teams, kayıt programları ve mikrofon kullanan diğer tüm uygulamalara gider. macOS, Windows ve Linux'ta çalışır.
 
 [English](README.md) · [**İndir**](https://github.com/Semmellow/micdeck/releases/latest)
 
@@ -14,8 +14,10 @@ Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Disc
 ## Özellikler
 
 - **OBS'teki filtrelerin aynısı:** Gürültü Bastırma (RNNoise), Gürültü Kapısı, Sıkıştırıcı, Sınırlayıcı, Genişletici, Yukarı Doğru Sıkıştırıcı, 3 Bantlı Ekolayzır, Kazanç ve Polariteyi Ters Çevir. Algoritmalar OBS'in kendi kaynak kodundan taşındı; ayarlar, aralıklar ve varsayılanlar da OBS'tekiyle aynı.
+- **OBS'te olmayan ek filtreler:** Alçak Frekans Kesici (uğultuyu ve masa darbelerini keser), Sibilans Giderici (sert "s" seslerini yumuşatır) ve 4 bantlı Parametrik Ekolayzır. RNNoise'a da *Bastırma Şiddeti* ayarı geldi; ortam sesinin bir kısmını bırakabilirsin.
+- **Canlı spektrum:** Sesini filtrelerden önce ve sonra gör; düzenlediğin ekolayzırın ya da kesicinin eğrisini birebir izle.
 - **OBS'ten tek tıkla içe aktarma:** MicDeck, OBS'teki sahne koleksiyonlarını bulur ve mikrofonundaki filtreleri ayarlarıyla birlikte birebir alır.
-- **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows) çalışmaya devam eder.
+- **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows, Linux) çalışmaya devam eder.
 - **Bilgisayarla birlikte başlar** (istersen kapatabilirsin) ve arka planda, pencere açmadan açılır.
 - **Düşük CPU ve düşük gecikme:** Filtreler gerçek zamanlı ses iş parçacığında çalışır ve yaklaşık 10–20 ms gecikme ekler.
 - **Otomatik ayarla:** 3 saniye sessiz kal, 5 saniye konuş. MicDeck mikrofonunu ölçer ve kazancı, gürültü kapısını ve sıkıştırıcıyı senin için ayarlar.
@@ -35,6 +37,7 @@ MicDeck işlenmiş sesi sanal bir ses aygıtına gönderir. Uygulamaların da bu
 |---|---|---|---|
 | **macOS** | [BlackHole 2ch](https://existential.audio/blackhole/) (veya `brew install blackhole-2ch`) | `BlackHole 2ch` | `BlackHole 2ch` |
 | **Windows** | [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (kurulumdan sonra bilgisayarı yeniden başlat) | `CABLE Input` | `CABLE Output` |
+| **Linux** | Gerek yok: MicDeck kendisi oluşturur (PipeWire veya PulseAudio; `pactl` gerekir) | `MicDeck Output` | `MicDeck Microphone` |
 
 MicDeck kabloyu kendisi bulur ve çıkış olarak seçer.
 
@@ -52,9 +55,11 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
 
 **Windows:** `MicDeck-Setup-x.y.z.exe` dosyasını indirip çalıştır. Tek tıkla kurulur ve MicDeck'i açar. Kurulum dosyası dijital olarak imzalı olmadığı için Windows SmartScreen uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**'a tıkla.
 
+**Linux:** `MicDeck-x.y.z-linux-x86_64.AppImage` (her dağıtımda çalışır: çalıştırılabilir yap ve aç) ya da `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`) indir.
+
 ### 3. Uygulamalarını ayarla
 
-- **Discord:** Ayarlar → Ses ve Görüntü → **Giriş Aygıtı**: `BlackHole 2ch` (macOS) veya `CABLE Output` (Windows).
+- **Discord:** Ayarlar → Ses ve Görüntü → **Giriş Aygıtı**: `BlackHole 2ch` (macOS), `CABLE Output` (Windows) veya `MicDeck Microphone` (Linux).
 - **Discord'un kendi filtrelerini kapat:** Gürültü Bastırma, Yankı Giderme ve Otomatik Kazanç Kontrolü. Aksi halde sesin iki kez işlenir.
 - **Diğer uygulamalar** (Zoom, OBS, QuickTime, Audacity…): mikrofon olarak aynı aygıtı seç.
 
@@ -80,9 +85,10 @@ npm start            # geliştirme modunda çalıştır
 npm test             # filtre (DSP) ve OBS içe aktarma testleri
 npm run dist:mac     # macOS'ta  → dist/*.dmg
 npm run dist:win     # Windows'ta → dist/*.exe
+npm run dist:linux   # Linux'ta   → dist/*.AppImage, dist/*.deb
 ```
 
-`v*` biçiminde bir etiket gönderildiğinde GitHub Actions iki platformu da derler ve yeni bir sürüm yayınlar.
+`v*` biçiminde bir etiket gönderildiğinde GitHub Actions üç platformu da derler ve yeni bir sürüm yayınlar.
 
 ## Lisans
 

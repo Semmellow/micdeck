@@ -1,0 +1,27 @@
+name: linux-test
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y pulseaudio pulseaudio-utils xvfb libnotify4
+      - run: npm install --no-audit --no-fund && npm test
+      - run: npx electron-builder --linux AppImage deb --x64 --publish never
+      - name: Sanal mikrofon ve açılış kaydı
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          chmod +x dist/*.AppImage
+          xvfb-run -a dist/*.AppImage --no-sandbox --hidden --appimage-extract-and-run &
+          for i in $(seq 1 30); do pactl list short sources | grep -q micdeck_mic && break; sleep 1; done
+          pactl list short sinks; pactl list short sources
+          pactl list short sources | grep -q micdeck_mic
+          pactl list short sinks | grep -q micdeck_out
+          test -f ~/.config/autostart/micdeck.desktop && cat ~/.config/autostart/micdeck.desktop
+          dpkg-deb -I dist/*.deb | grep -E "Package|Depends"
+      - uses: actions/upload-artifact@v4
+        with: { name: MicDeck-Linux, path: 'dist/*.AppImage' }

@@ -15,6 +15,7 @@ export const FILTER_TYPES = {
         ['speex', tx('Speex benzeri (düşük CPU, düşük kalite)', 'Speex-like (low CPU usage, lower quality)')],
       ], 'rnnoise'),
       { ...num('suppress_level', tx('Bastırma Seviyesi', 'Suppression Level'), -60, 0, 1, -30, 'dB'), showIf: { method: 'speex' } },
+      { ...num('intensity', tx('Bastırma Şiddeti', 'Intensity'), 0, 100, 1, 100, '%'), showIf: { method: 'rnnoise' } },
     ],
   },
   noise_gate_filter: {
@@ -83,13 +84,48 @@ export const FILTER_TYPES = {
     params: [num('db', tx('Kazanç', 'Gain'), -30, 30, 0.1, 0, 'dB')],
   },
   invert_polarity_filter: { name: tx('Polariteyi Ters Çevir', 'Invert Polarity'), params: [] },
+
+  // --- MicDeck'e özel filtreler (OBS'te yok) ---
+  highpass_filter: {
+    name: tx('Alçak Frekans Kesici', 'High-Pass Filter'),
+    params: [
+      { ...num('cutoff', tx('Kesim Frekansı', 'Cutoff'), 20, 400, 1, 80, 'Hz'), log: true },
+      sel('slope', tx('Eğim', 'Slope'), [['12', '12 dB/oct'], ['24', '24 dB/oct']], '24'),
+    ],
+  },
+  deesser_filter: {
+    name: tx('Sibilans Giderici', 'De-esser'),
+    params: [
+      { ...num('frequency', tx('Frekans', 'Frequency'), 3000, 10000, 100, 6000, 'Hz'), log: true },
+      num('threshold', tx('Eşik', 'Threshold'), -60, 0, 1, -30, 'dB'),
+      num('reduction', tx('En Fazla Kısma', 'Max Reduction'), 0, 20, 1, 8, 'dB'),
+    ],
+  },
+  parametric_eq_filter: {
+    name: tx('Parametrik Ekolayzır', 'Parametric Equalizer'),
+    params: [
+      { ...num('ls_freq', tx('Alt Raf Frekansı', 'Low Shelf Freq'), 20, 500, 1, 120, 'Hz'), log: true },
+      num('ls_gain', tx('Alt Raf Kazancı', 'Low Shelf Gain'), -15, 15, 0.5, 0, 'dB'),
+      { ...num('p1_freq', tx('Bant 1 Frekansı', 'Band 1 Freq'), 50, 5000, 1, 400, 'Hz'), log: true },
+      num('p1_gain', tx('Bant 1 Kazancı', 'Band 1 Gain'), -15, 15, 0.5, 0, 'dB'),
+      num('p1_q', tx('Bant 1 Genişliği (Q)', 'Band 1 Q'), 0.2, 10, 0.1, 1, ''),
+      { ...num('p2_freq', tx('Bant 2 Frekansı', 'Band 2 Freq'), 200, 12000, 10, 2500, 'Hz'), log: true },
+      num('p2_gain', tx('Bant 2 Kazancı', 'Band 2 Gain'), -15, 15, 0.5, 0, 'dB'),
+      num('p2_q', tx('Bant 2 Genişliği (Q)', 'Band 2 Q'), 0.2, 10, 0.1, 1, ''),
+      { ...num('hs_freq', tx('Üst Raf Frekansı', 'High Shelf Freq'), 2000, 16000, 10, 8000, 'Hz'), log: true },
+      num('hs_gain', tx('Üst Raf Kazancı', 'High Shelf Gain'), -15, 15, 0.5, 0, 'dB'),
+    ],
+  },
 };
 
 // OBS'teki "+" menüsünün sırası
 export const ADD_MENU_ORDER = [
   'compressor_filter', 'expander_filter', 'gain_filter', 'invert_polarity_filter', 'limiter_filter',
   'noise_gate_filter', 'noise_suppress_filter_v2', 'basic_eq_filter', 'upward_compressor_filter',
+  // MicDeck'e özel
+  'highpass_filter', 'deesser_filter', 'parametric_eq_filter',
 ];
+export const EXTRA_TYPES = new Set(['highpass_filter', 'deesser_filter', 'parametric_eq_filter']);
 
 export const typeName = (type) => L(FILTER_TYPES[type].name);
 

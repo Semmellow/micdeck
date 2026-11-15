@@ -1,6 +1,6 @@
 # MicDeck
 
-**OBS Studio's microphone filters, for every app.** MicDeck runs your microphone through the same filters you use in OBS (RNNoise noise suppression, noise gate, compressor, limiter, expander, 3-band EQ…) in real time. The cleaned-up audio then goes to Discord, Zoom, Teams, recording apps, and any other app that uses a microphone. It runs on macOS and Windows.
+**OBS Studio's microphone filters, for every app.** MicDeck runs your microphone through the same filters you use in OBS (RNNoise noise suppression, noise gate, compressor, limiter, expander, 3-band EQ…) in real time. The cleaned-up audio then goes to Discord, Zoom, Teams, recording apps, and any other app that uses a microphone. It runs on macOS, Windows and Linux.
 
 [Türkçe](README.tr.md) · [**Download**](https://github.com/Semmellow/micdeck/releases/latest)
 
@@ -14,8 +14,10 @@ Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Di
 ## Features
 
 - **The same filters as OBS:** Noise Suppression (RNNoise), Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band Equalizer, Gain and Invert Polarity. The algorithms are ported from OBS's own source code, with the same settings, ranges and defaults.
+- **Extra filters OBS doesn't have:** a High-Pass Filter (cuts rumble and desk thumps), a De-esser (tames harsh "s" sounds) and a 4-band Parametric Equalizer. RNNoise also gets an *Intensity* setting, so you can keep some of the room sound.
+- **Live spectrum:** see your voice before and after the filters, and the exact curve of the EQ or high-pass filter you're editing.
 - **Import from OBS in one click:** MicDeck finds your OBS scene collections and copies your mic's filters with their exact settings.
-- **Runs in the background:** closing the window keeps MicDeck running in the menu bar (macOS) or system tray (Windows).
+- **Runs in the background:** closing the window keeps MicDeck running in the menu bar (macOS) or system tray (Windows, Linux).
 - **Starts with your computer** (you can turn this off) and opens hidden in the background.
 - **Low CPU and low latency:** filters run on the real-time audio thread and add about 10–20 ms.
 - **Auto setup:** stay quiet for 3 seconds, then speak for 5. MicDeck measures your mic and sets the gain, noise gate and compressor for you.
@@ -35,6 +37,7 @@ MicDeck sends the processed audio to a virtual audio device, and your apps use t
 |---|---|---|---|
 | **macOS** | [BlackHole 2ch](https://existential.audio/blackhole/) (or `brew install blackhole-2ch`) | `BlackHole 2ch` | `BlackHole 2ch` |
 | **Windows** | [VB-Audio Virtual Cable](https://vb-audio.com/Cable/) (restart your PC afterwards) | `CABLE Input` | `CABLE Output` |
+| **Linux** | Nothing: MicDeck creates it itself (PipeWire or PulseAudio; needs `pactl`) | `MicDeck Output` | `MicDeck Microphone` |
 
 MicDeck detects the cable and selects it as the output automatically.
 
@@ -52,9 +55,11 @@ The app is not notarized by Apple, so the first launch is blocked:
 
 **Windows:** Download `MicDeck-Setup-x.y.z.exe` and run it. It installs with one click and starts MicDeck. The installer is not code-signed, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
 
+**Linux:** Download `MicDeck-x.y.z-linux-x86_64.AppImage` (any distro: make it executable and run it) or `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`).
+
 ### 3. Set up your apps
 
-- **Discord:** Settings → Voice & Video → **Input Device**: `BlackHole 2ch` (macOS) or `CABLE Output` (Windows).
+- **Discord:** Settings → Voice & Video → **Input Device**: `BlackHole 2ch` (macOS), `CABLE Output` (Windows) or `MicDeck Microphone` (Linux).
 - **Turn off Discord's own filters:** Noise Suppression, Echo Cancellation and Automatic Gain Control. Otherwise your voice gets processed twice.
 - **Other apps** (Zoom, OBS, QuickTime, Audacity…): choose the same device as the microphone.
 
@@ -82,6 +87,8 @@ The app is not notarized by Apple, so the first launch is blocked:
 | 3-Band Equalizer | `eq-filter.c` | Same algorithm (800 Hz / 5 kHz crossover) |
 | Gain, Invert Polarity | `gain-filter.c`, `invert-polarity.c` | |
 
+**MicDeck-only filters** (High-Pass Filter, De-esser, Parametric Equalizer) are standard RBJ biquad designs; OBS doesn't have them, so they aren't part of OBS imports.
+
 Not supported: VST 2.x plug-ins, the NVIDIA denoiser (imported as RNNoise) and sidechain.
 
 ## Build from source
@@ -94,9 +101,10 @@ npm start            # run in development mode
 npm test             # DSP and OBS import tests
 npm run dist:mac     # on macOS  → dist/*.dmg
 npm run dist:win     # on Windows → dist/*.exe
+npm run dist:linux   # on Linux   → dist/*.AppImage, dist/*.deb
 ```
 
-Pushing a `v*` tag builds both platforms on GitHub Actions and publishes a release.
+Pushing a `v*` tag builds all three platforms on GitHub Actions and publishes a release.
 
 ## License
 

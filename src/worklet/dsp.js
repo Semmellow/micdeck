@@ -190,7 +190,7 @@ export class RNNoise {
     this.out = new Float32Array(480);
     this.fifo = new FrameFifo(480, (frame) => this._frame(frame));
   }
-  setParams() {}
+  setParams(p) { this.mix = Math.min(1, Math.max(0, (p.intensity ?? 100) / 100)); }
   _frame(frame) {
     const heap = this.w.HEAPF32, o = this.ptr >> 2;
     for (let i = 0; i < 480; i++) heap[o + i] = frame[i] * 32768;
@@ -199,7 +199,16 @@ export class RNNoise {
     for (let i = 0; i < 480; i++) this.out[i] = h[o + i] / 32768;
     return this.out;
   }
-  process(b) { this.fifo.process(b); }
+  process(b) {
+    if (this.mix >= 1) { this.fifo.process(b); return; }
+    // Şiddet < %100: işlenmiş sesi, aynı 480 örnek geciktirilmiş kuru sesle karıştır
+    if (!this.dry) { this.dry = new Float32Array(480); this.di = 0; this.tmp = new Float32Array(128); }
+    if (this.tmp.length < b.length) this.tmp = new Float32Array(b.length);
+    const k = this.mix, dry = this.dry, t = this.tmp;
+    for (let i = 0; i < b.length; i++) { t[i] = dry[this.di]; dry[this.di] = b[i]; this.di = (this.di + 1) % 480; }
+    this.fifo.process(b);
+    for (let i = 0; i < b.length; i++) b[i] = k * b[i] + (1 - k) * t[i];
+  }
   destroy() { this.w._rnnoise_destroy(this.state); this.w._free(this.ptr); }
 }
 
@@ -276,6 +285,124 @@ export class SpectralNS {
   process(b) { this.fifo.process(b); }
 }
 
+
+// ---------- Biquad (RBJ Audio EQ Cookbook) ----------
+export function biquadCoefs(type, sr, f, gainDb = 0, q = Math.SQRT1_2) {
+  const w = 2 * Math.PI * Math.min(Math.max(f, 10), sr * 0.49) / sr;
+  const cw = Math.cos(w), sw = Math.sin(w), alpha = sw / (2 * q), A = Math.pow(10, gainDb / 40);
+  let b0, b1, b2, a0, a1, a2;
+  switch (type) {
+    case 'highpass': b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha; break;
+    case 'lowpass': b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha; break;
+    case 'peaking': b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A; a0 = 1 + alpha / A; a1 = -2 * cw; a2 = 1 - alpha / A; break;
+    case 'lowshelf': {
+      const s2 = 2 * Math.sqrt(A) * alpha;
+      b0 = A * ((A + 1) - (A - 1) * cw + s2); b1 = 2 * A * ((A - 1) - (A + 1) * cw); b2 = A * ((A + 1) - (A - 1) * cw - s2);
+      a0 = (A + 1) + (A - 1) * cw + s2; a1 = -2 * ((A - 1) + (A + 1) * cw); a2 = (A + 1) + (A - 1) * cw - s2; break;
+    }
+    case 'highshelf': {
+      const s2 = 2 * Math.sqrt(A) * alpha;
+      b0 = A * ((A + 1) + (A - 1) * cw + s2); b1 = -2 * A * ((A - 1) + (A + 1) * cw); b2 = A * ((A + 1) + (A - 1) * cw - s2);
+      a0 = (A + 1) - (A - 1) * cw + s2; a1 = 2 * ((A - 1) - (A + 1) * cw); a2 = (A + 1) - (A - 1) * cw - s2; break;
+    }
+    default: throw new Error('biquad type ' + type);
+  }
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+
+// Verilen frekanstaki kazanç (dB) — arayüzdeki yanıt eğrisi için
+export function biquadMagDb(c, f, sr) {
+  const w = 2 * Math.PI * f / sr, cr = Math.cos(w), ci = -Math.sin(w), c2r = Math.cos(2 * w), c2i = -Math.sin(2 * w);
+  const nr = c.b0 + c.b1 * cr + c.b2 * c2r, ni = c.b1 * ci + c.b2 * c2i;
+  const dr = 1 + c.a1 * cr + c.a2 * c2r, di = c.a1 * ci + c.a2 * c2i;
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di) + 1e-30);
+}
+
+class Biquad {
+  constructor(c) { this.z1 = 0; this.z2 = 0; this.set(c); }
+  set(c) { this.b0 = c.b0; this.b1 = c.b1; this.b2 = c.b2; this.a1 = c.a1; this.a2 = c.a2; }
+  run(b) {
+    let z1 = this.z1, z2 = this.z2;
+    const { b0, b1, b2, a1, a2 } = this;
+    for (let i = 0; i < b.length; i++) {
+      const x = b[i], y = b0 * x + z1;
+      z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; b[i] = y;
+    }
+    this.z1 = z1; this.z2 = z2;
+  }
+}
+
+// Bir filtrenin biquad bölümleri (DSP ve yanıt eğrisi aynı katsayıları kullanır)
+export function filterSections(type, p, sr) {
+  if (type === 'highpass_filter') {
+    const f = p.cutoff ?? 80;
+    return Number(p.slope ?? 24) === 24
+      ? [biquadCoefs('highpass', sr, f, 0, 0.5412), biquadCoefs('highpass', sr, f, 0, 1.3066)] // 4. derece Butterworth
+      : [biquadCoefs('highpass', sr, f)];
+  }
+  if (type === 'parametric_eq_filter') {
+    return [
+      biquadCoefs('lowshelf', sr, p.ls_freq ?? 120, p.ls_gain ?? 0, 0.7071),
+      biquadCoefs('peaking', sr, p.p1_freq ?? 400, p.p1_gain ?? 0, p.p1_q ?? 1),
+      biquadCoefs('peaking', sr, p.p2_freq ?? 2500, p.p2_gain ?? 0, p.p2_q ?? 1),
+      biquadCoefs('highshelf', sr, p.hs_freq ?? 8000, p.hs_gain ?? 0, 0.7071),
+    ];
+  }
+  return [];
+}
+
+// Alçak frekans kesici (high-pass): uğultu, masa titreşimi, rüzgâr gürültüsü
+export class HighPass {
+  constructor(sr) { this.sr = sr; this.secs = []; this.gr = 0; }
+  setParams(p) {
+    const cs = filterSections('highpass_filter', p, this.sr);
+    if (cs.length !== this.secs.length) this.secs = cs.map((c) => new Biquad(c));
+    else cs.forEach((c, i) => this.secs[i].set(c));
+  }
+  process(b) { for (const s of this.secs) s.run(b); }
+}
+
+// Parametrik EQ: alt raf + 2 tepe + üst raf
+export class ParametricEq {
+  constructor(sr) { this.sr = sr; this.secs = null; this.gr = 0; }
+  setParams(p) {
+    const cs = filterSections('parametric_eq_filter', p, this.sr);
+    if (!this.secs) this.secs = cs.map((c) => new Biquad(c)); else cs.forEach((c, i) => this.secs[i].set(c));
+    this.flat = [p.ls_gain, p.p1_gain, p.p2_gain, p.hs_gain].every((g) => !g);
+  }
+  process(b) { if (!this.flat) for (const s of this.secs) s.run(b); }
+}
+
+// Sibilans giderici (de-esser): üst bant (frekansın üstü) çok yükselince yalnızca o bandı kısar.
+// Bölme tamamlayıcıdır (alt + üst = giriş), kısma yokken ses aynen geçer.
+export class DeEsser {
+  constructor(sr) {
+    this.sr = sr; this.env = 0; this.gdb = 0; this.gr = 0; this.lp = null; this.tmp = new Float32Array(128);
+    this.atk = gainCoef(sr, 0.001); this.rel = gainCoef(sr, 0.06);
+  }
+  setParams(p) {
+    const c = biquadCoefs('lowpass', this.sr, p.frequency ?? 6000);
+    if (!this.lp) this.lp = new Biquad(c); else this.lp.set(c);
+    this.threshold = p.threshold ?? -30;
+    this.maxRed = Math.abs(p.reduction ?? 8);
+  }
+  process(b) {
+    if (this.tmp.length < b.length) this.tmp = new Float32Array(b.length);
+    const lo = this.tmp; lo.set(b.subarray(0, b.length)); this.lp.run(lo.subarray(0, b.length));
+    let env = this.env, g = this.gdb, minG = 0;
+    for (let i = 0; i < b.length; i++) {
+      const hi = b[i] - lo[i], a = Math.abs(hi);
+      env = a > env ? a + this.atk * (env - a) : a + this.rel * (env - a);
+      const over = mulToDb(env) - this.threshold;
+      const target = over > 0 ? -Math.min(this.maxRed, over * 0.75) : 0; // ~4:1
+      g = target < g ? target : g + (target - g) * 0.002; // hızlı in, yavaş çık
+      if (g < minG) minG = g;
+      b[i] = lo[i] + hi * dbToMul(g);
+    }
+    this.env = env; this.gdb = g; this.gr = minG;
+  }
+}
+
 export function createFilter(type, sr, params, wasm) {
   let f;
   switch (type) {
@@ -287,6 +414,9 @@ export function createFilter(type, sr, params, wasm) {
     case 'expander_filter': f = new Expander(sr, false); break;
     case 'upward_compressor_filter': f = new Expander(sr, true); break;
     case 'basic_eq_filter': f = new ThreeBandEq(sr); break;
+    case 'highpass_filter': f = new HighPass(sr); break;
+    case 'parametric_eq_filter': f = new ParametricEq(sr); break;
+    case 'deesser_filter': f = new DeEsser(sr); break;
     case 'noise_suppress_filter_v2':
       f = params.method === 'speex' ? new SpectralNS(sr) : new RNNoise(sr, wasm); break;
     default: throw new Error('Unknown filter: ' + type);

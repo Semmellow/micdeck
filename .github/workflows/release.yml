@@ -22,6 +22,11 @@ jobs:
           - os: windows-latest
             args: --win
             files: dist/*.exe
+          - os: ubuntu-latest
+            args: --linux
+            files: |
+              dist/*.AppImage
+              dist/*.deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

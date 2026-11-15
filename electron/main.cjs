@@ -6,6 +6,8 @@ const { pathToFileURL } = require('node:url');
 
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
+const isLinux = process.platform === 'linux';
+const { execFile } = require('node:child_process');
 const SRC = path.join(__dirname, '..', 'src');
 const ASSETS = path.join(__dirname, '..', 'assets');
 
@@ -27,7 +29,13 @@ function loginOptions() {
   const args = app.isPackaged ? ['--hidden'] : [app.getAppPath(), '--hidden'];
   return { path: exe, args };
 }
-const getAutostart = () => app.getLoginItemSettings(loginOptions()).openAtLogin;
+// Linux: Electron açılış kaydını desteklemez; XDG autostart .desktop dosyası kullanılır
+const linuxAutostartFile = () => path.join(app.getPath('appData'), 'autostart', 'micdeck.desktop');
+function linuxExec() {
+  const exe = process.env.APPIMAGE || process.execPath; // AppImage geçici klasörden çalışır
+  return app.isPackaged ? `"${exe}" --hidden` : `"${exe}" "${app.getAppPath()}" --hidden`;
+}
+const getAutostart = () => (isLinux ? fs.existsSync(linuxAutostartFile()) : app.getLoginItemSettings(loginOptions()).openAtLogin);
 
 // Kullanıcının tercihi ayrıca dosyada tutulur: uygulama güncellenip yeniden kurulunca
 // macOS/Windows açılış kaydı kaybolabilir, açılışta tercih yeniden uygulanır.
@@ -39,7 +47,13 @@ function writeSettings(s) {
 }
 
 function setAutostart(on) {
-  app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, ...loginOptions() });
+  if (isLinux) {
+    const f = linuxAutostartFile();
+    if (on) {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, `[Desktop Entry]\nType=Application\nName=MicDeck\nExec=${linuxExec()}\nIcon=micdeck\nX-GNOME-Autostart-enabled=true\nNoDisplay=false\n`);
+    } else fs.rmSync(f, { force: true });
+  } else app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, ...loginOptions() });
   writeSettings({ ...readSettings(), autostartInitialized: true, autostart: !!on });
   buildTrayMenu();
 }
@@ -48,6 +62,9 @@ function startedAtLogin() {
   if (isMac) { const s = app.getLoginItemSettings(); return !!(s.wasOpenedAtLogin || s.wasOpenedAsHidden); }
   return false;
 }
+
+// ---------- Linux sanal mikrofonu (PipeWire / PulseAudio) ----------
+const linuxMic = require('./linux-audio.cjs');
 
 // Uygulamanın eski adı MikFX'ti: ayarları ve filtre zincirini eski klasörden bir kez taşı
 function migrateFromMikFX() {
@@ -90,7 +107,7 @@ function obsCollections() {
 // ---------- Pencere & tepsi ----------
 function createWindow(show) {
   win = new BrowserWindow({
-    width: 980, height: 660, minWidth: 760, minHeight: 520, show: false,
+    width: 980, height: 760, minWidth: 760, minHeight: 600, show: false,
     title: 'MicDeck', backgroundColor: '#15161a', autoHideMenuBar: true,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences: {
@@ -153,6 +170,7 @@ function buildTrayMenu() {
 
 // ---------- Başlangıç ----------
 app.whenReady().then(async () => {
+  if (isLinux) await linuxMic.ensure();
   protocol.handle('app', (req) => {
     const { pathname } = new URL(req.url);
     const file = path.normalize(path.join(SRC, decodeURIComponent(pathname)));
@@ -229,5 +247,5 @@ app.whenReady().then(async () => {
 
 app.on('activate', () => showWindow()); // macOS: Dock simgesine tıklanınca
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); if (isLinux) linuxMic.remove(); });
 app.on('window-all-closed', () => {}); // pencere kapansa da tepside çalışmaya devam

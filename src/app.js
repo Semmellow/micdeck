@@ -4,11 +4,12 @@ import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
 import { analyzeCalibration, applyCalibration } from './calibrate.js';
 import { BUILTIN_PRESETS, exportPreset, parsePreset, cloneChain } from './presets.js';
 import { findUpdate } from './update.js';
+import { filterSections, biquadMagDb } from './worklet/dsp.js';
 
 const $ = (id) => document.getElementById(id);
 const bridge = window.micdeck || null; // Electron preload köprüsü (tarayıcıda yok)
 const platform = bridge?.platform || (/Mac/i.test(navigator.userAgent) ? 'darwin' : /Win/i.test(navigator.userAgent) ? 'win32' : 'linux');
-const CABLE_RE = /blackhole|vb-?audio|cable input|voicemeeter|loopback audio|soundflower/i;
+const CABLE_RE = /blackhole|vb-?audio|cable input|voicemeeter|loopback audio|soundflower|micdeck output/i;
 const STORE_KEY = 'micdeck.state.v1';
 
 const DEFAULT_CHAIN = () => [
@@ -24,6 +25,7 @@ state.autoUpdate ??= true;
 setLang(state.lang || detectLang());
 const appInfo = bridge?.appInfo?.() || null; // { version, arch }
 let ctx = null, node = null, stream = null, starting = null;
+let anIn = null, anOut = null, specRaf = null;
 let muted = false; // bilerek kaydedilmez: uygulama her açılışta mikrofon açık başlar
 let calib = null;  // otomatik ayar sırasında toplanan ölçümler
 let testRec = null, testPlayer = null;
@@ -67,7 +69,13 @@ async function start() {
       channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers',
     });
     node.port.onmessage = onWorkletMessage;
-    ctx.createMediaStreamSource(stream).connect(node);
+    const src = ctx.createMediaStreamSource(stream);
+    src.connect(node);
+    // Spektrum için giriş ve çıkış çözümleyicileri (sesi değiştirmez)
+    anIn = Object.assign(ctx.createAnalyser(), { fftSize: 4096, smoothingTimeConstant: 0.75 });
+    anOut = Object.assign(ctx.createAnalyser(), { fftSize: 4096, smoothingTimeConstant: 0.75 });
+    src.connect(anIn); node.connect(anOut);
+    startSpectrum();
     node.connect(ctx.destination);
 
     const monDest = ctx.createMediaStreamDestination();
@@ -92,7 +100,7 @@ async function start() {
 function stop() {
   stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
   node?.disconnect(); ctx?.close();
-  ctx = node = stream = null;
+  ctx = node = stream = anIn = anOut = null;
 }
 
 async function applyOutput() {
@@ -140,7 +148,7 @@ function setMeter(which, db) {
   const bar = $(which + 'Bar');
   bar.style.width = pct + '%';
   bar.style.setProperty('--w', bar.parentElement.clientWidth + 'px');
-  $(which + 'Db').textContent = Number.isFinite(db) ? db.toFixed(0) : '-∞';
+  $(which + 'Db').textContent = Number.isFinite(db) && db > -100 ? db.toFixed(0) : '-∞';
 }
 
 // ---------- Aygıtlar ----------
@@ -214,7 +222,12 @@ function renderProps() {
       };
       row.append(s);
     } else {
-      const r = Object.assign(document.createElement('input'), { type: 'range', min: d.min, max: d.max, step: d.step, value: f.params[d.key] });
+      // Geniş frekans aralıklarında kaydırıcı logaritmik çalışır (0..1000 adım)
+      const toR = (v) => (d.log ? Math.round(1000 * Math.log(v / d.min) / Math.log(d.max / d.min)) : v);
+      const fromR = (x) => (d.log ? Math.round(d.min * Math.pow(d.max / d.min, x / 1000) / d.step) * d.step : x);
+      const r = Object.assign(document.createElement('input'), d.log
+        ? { type: 'range', min: 0, max: 1000, step: 1, value: toR(f.params[d.key]) }
+        : { type: 'range', min: d.min, max: d.max, step: d.step, value: f.params[d.key] });
       const box = document.createElement('div'); box.className = 'num';
       const n = Object.assign(document.createElement('input'), { type: 'number', min: d.min, max: d.max, step: d.step, value: f.params[d.key] });
       const u = document.createElement('span'); u.textContent = d.unit;
@@ -222,9 +235,10 @@ function renderProps() {
       const set = (v) => {
         v = Math.min(d.max, Math.max(d.min, Number(v)));
         if (!Number.isFinite(v)) return;
-        f.params[d.key] = v; r.value = v; n.value = v; commit(false);
+        v = Math.round(v / d.step) * d.step; v = +v.toFixed(3);
+        f.params[d.key] = v; r.value = toR(v); n.value = v; commit(false);
       };
-      r.oninput = () => set(r.value);
+      r.oninput = () => set(fromR(Number(r.value)));
       n.onchange = () => set(n.value);
       row.append(r, box);
     }
@@ -308,7 +322,7 @@ function doImport(src, replace) {
 
 // ---------- Yardım ----------
 function openHelp() {
-  const steps = [...t(platform === 'win32' ? 'help.win' : 'help.mac'), t('help.last')];
+  const steps = [...t(platform === 'win32' ? 'help.win' : platform === 'linux' ? 'help.linux' : 'help.mac'), t('help.last')];
   $('helpSteps').innerHTML = steps.map((x) => `<li>${x}</li>`).join('');
   $('helpDlg').showModal();
 }
@@ -323,7 +337,7 @@ function setStatus(key, cls = '', engine = '', vars = null) {
 }
 
 function renderCableText() {
-  $('cableText').innerHTML = t('warn.cable', { name: `<b>${platform === 'win32' ? 'VB-Audio Virtual Cable' : 'BlackHole 2ch'}</b>` });
+  $('cableText').innerHTML = t('warn.cable', { name: `<b>${platform === 'win32' ? 'VB-Audio Virtual Cable' : platform === 'linux' ? 'pipewire-pulse (pactl)' : 'BlackHole 2ch'}</b>` });
 }
 
 // Tüm statik metinleri seçili dile göre yeniden yazar
@@ -335,7 +349,7 @@ function applyLang(lang) {
   for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
   for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
-  for (const b of $('addMenu').children) b.textContent = typeName(b.dataset.type);
+  for (const b of $('addMenu').querySelectorAll('button')) b.textContent = typeName(b.dataset.type);
   for (const f of state.chain) f.name = translateDefaultName(f);
   fill($('langSel'), LANGS, state.lang);
   setStatus(...lastStatus);
@@ -375,10 +389,11 @@ function wire() {
   $('bypassBtn').onclick = () => setBypass(!state.bypass);
 
   const menu = $('addMenu');
-  menu.replaceChildren(...ADD_MENU_ORDER.map((type) => {
+  menu.replaceChildren(...ADD_MENU_ORDER.flatMap((type) => {
     const b = document.createElement('button'); b.dataset.type = type;
     b.onclick = () => { menu.hidden = true; addFilter(type); };
-    return b;
+    // MicDeck'e özel filtreler ayrı grupta
+    return type === 'highpass_filter' ? [document.createElement('hr'), b] : [b];
   }));
   $('addBtn').onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
   document.addEventListener('click', () => { menu.hidden = true; });
@@ -423,6 +438,71 @@ function wire() {
   }
 }
 
+
+
+// ---------- Spektrum ----------
+const RESP_TYPES = new Set(['highpass_filter', 'parametric_eq_filter']);
+let specBufIn, specBufOut;
+
+function startSpectrum() {
+  $('specWrap').classList.toggle('collapsed', state.showSpectrum === false);
+  $('specArrow').textContent = state.showSpectrum === false ? '▸' : '▾';
+  if (state.showSpectrum !== false && !specRaf) specRaf = requestAnimationFrame(drawSpectrum);
+}
+
+function drawSpectrum() {
+  specRaf = null;
+  if (state.showSpectrum === false || !anIn) return;
+  const cv = $('spec'), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const sr = ctx.sampleRate, fx = (f) => (Math.log(f / 20) / Math.log(1000)) * W;
+  const dbY = (db) => H - Math.max(0, Math.min(1, (db + 100) / 90)) * H; // -100..-10 dBFS
+
+  // ızgara
+  g.font = '10px ui-monospace, Menlo, monospace'; g.fillStyle = '#4b5160'; g.strokeStyle = '#1f222a'; g.lineWidth = 1;
+  for (const [f, l] of [[50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k']]) {
+    const x = Math.round(fx(f)) + 0.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.fillText(l, x + 3, H - 4);
+  }
+
+  const curve = (an, buf, fill, stroke) => {
+    an.getFloatFrequencyData(buf);
+    const n = buf.length, binHz = sr / (2 * n);
+    g.beginPath(); g.moveTo(0, H);
+    for (let px = 0; px <= W; px += 2) {
+      const f0 = 20 * Math.pow(1000, px / W), f1 = 20 * Math.pow(1000, (px + 2) / W);
+      let m = -Infinity;
+      for (let i = Math.max(1, Math.floor(f0 / binHz)); i <= Math.min(n - 1, Math.ceil(f1 / binHz)); i++) if (buf[i] > m) m = buf[i];
+      g.lineTo(px, dbY(m));
+    }
+    if (fill) { g.lineTo(W, H); g.closePath(); g.fillStyle = fill; g.fill(); }
+    else { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); }
+  };
+  specBufIn ??= new Float32Array(anIn.frequencyBinCount);
+  specBufOut ??= new Float32Array(anOut.frequencyBinCount);
+  curve(anIn, specBufIn, 'rgba(107,114,128,.35)');
+  curve(anOut, specBufOut, null, '#ffb547');
+
+  // seçili EQ/kesici filtrenin frekans yanıtı (orta çizgi 0 dB, ±18 dB)
+  const f = selected();
+  if (f && RESP_TYPES.has(f.type)) {
+    const secs = filterSections(f.type, f.params, sr);
+    g.setLineDash([4, 3]); g.strokeStyle = 'rgba(147,197,253,.5)'; g.beginPath();
+    g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#93c5fd'; g.lineWidth = 2; g.beginPath();
+    for (let px = 0; px <= W; px += 2) {
+      const fr = 20 * Math.pow(1000, px / W);
+      const db = secs.reduce((a, c) => a + biquadMagDb(c, fr, sr), 0);
+      const y = H / 2 - Math.max(-24, Math.min(24, db)) * (H / 2) / 24;
+      if (px === 0) g.moveTo(px, y); else g.lineTo(px, y);
+    }
+    g.stroke();
+  }
+  specRaf = requestAnimationFrame(drawSpectrum);
+}
 
 // ---------- Sessize alma ----------
 function setMute(v, notify = true) {
@@ -707,6 +787,8 @@ function showUpdate(u) {
 
 function wireFeatures() {
   $('muteBtn').onclick = () => setMute(!muted, false);
+  $('specToggle').onclick = () => { state.showSpectrum = state.showSpectrum === false; save(); startSpectrum(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) startSpectrum(); });
   $('calibBtn').onclick = openCalib;
   $('calCancel').onclick = () => $('calibDlg').close();
   $('calibDlg').addEventListener('close', () => { calib = null; });
