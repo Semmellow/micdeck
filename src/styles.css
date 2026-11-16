@@ -313,3 +313,4 @@ html[data-theme="violet"] .btn:hover, html[data-theme="violet"] .icon:hover { ba
 /* Temanın genel düğme rengi ana düğmeyi ezmesin */
 html[data-theme] .btn.primary { background: var(--primary); border-color: transparent; color: var(--on-primary); box-shadow: var(--primary-shadow); }
 html[data-theme] .btn.primary:hover { filter: brightness(1.06); background: var(--primary); }
+.gr.silenced { color: var(--muted); font-style: italic; }

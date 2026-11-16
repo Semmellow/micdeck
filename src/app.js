@@ -146,7 +146,12 @@ function onWorkletMessage({ data: m }) {
     Object.assign(gr, m.gr);
     for (const li of $('filterList').children) {
       const v = m.gr[li.dataset.id];
-      li.querySelector('.gr').textContent = v !== undefined && v < -0.5 ? `${Math.max(v, -99).toFixed(1)} dB` : '';
+      // Sesi neredeyse tamamen kesiyorsa (kapalı kapı) sayı yerine anlaşılır bir etiket göster
+      const el = li.querySelector('.gr');
+      const silenced = v !== undefined && v <= -60;
+      el.textContent = silenced ? t('list.silenced') : v !== undefined && v < -0.5 ? `${v.toFixed(1)} dB` : '';
+      el.classList.toggle('silenced', silenced);
+      el.title = silenced ? t('list.silencedTip') : el.textContent ? t('list.grTip') : '';
     }
   } else if (m.type === 'chainApplied') {
     for (const k in filterErrors) delete filterErrors[k];
