@@ -108,7 +108,7 @@ function obsCollections() {
 function createWindow(show) {
   win = new BrowserWindow({
     width: 980, height: 760, minWidth: 760, minHeight: 600, show: false,
-    title: 'MicDeck', backgroundColor: '#15161a', autoHideMenuBar: true,
+    title: 'MicDeck', backgroundColor: '#0d0f15', autoHideMenuBar: true,
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

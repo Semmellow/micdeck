@@ -30,6 +30,8 @@ if (!state.mode) {
   state.advTouched = true;
 }
 state.wizardDone ??= true;
+const THEMES = ['midnight', 'graphite', 'violet'];
+if (!THEMES.includes(state.theme)) state.theme = 'midnight';
 state.simple = normalizeSimple(state.simple);
 let simpleChain = buildSimpleChain(state.simple, makeFilter);
 const activeChain = () => (state.mode === 'simple' ? simpleChain : state.chain);
@@ -435,6 +437,7 @@ function applyLang(lang) {
   if (ctx) refreshDevices();
   bridge?.reportLang?.(state.lang);
   save();
+  $('themeSel').replaceChildren(...THEMES.map((x) => new Option(t('theme.' + x), x, false, x === state.theme)));
 }
 
 let toastTimer;
@@ -504,6 +507,7 @@ function wire() {
   };
   $('helpBtn').onclick = () => openWizard(0);
   $('langSel').onchange = (e) => applyLang(e.target.value);
+  $('themeSel').onchange = (e) => { applyTheme(e.target.value); save(); };
 
   // Aygıt değişince (takıp çıkarma, uyku, ses sistemi yeniden başlatma): motor çalışmıyorsa yeniden başlat
   let devTimer;
@@ -524,6 +528,15 @@ function wire() {
 }
 
 
+
+// ---------- Tema ----------
+let specColor = '#ffb547';
+function applyTheme(name) {
+  state.theme = THEMES.includes(name) ? name : 'midnight';
+  document.documentElement.dataset.theme = state.theme;
+  specColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffb547';
+  $('themeSel').value = state.theme;
+}
 
 // ---------- Spektrum ----------
 const RESP_TYPES = new Set(['highpass_filter', 'parametric_eq_filter']);
@@ -569,7 +582,7 @@ function drawSpectrum() {
   specBufIn ??= new Float32Array(anIn.frequencyBinCount);
   specBufOut ??= new Float32Array(anOut.frequencyBinCount);
   curve(anIn, specBufIn, 'rgba(107,114,128,.35)');
-  curve(anOut, specBufOut, null, '#ffb547');
+  curve(anOut, specBufOut, null, specColor);
 
   // seçili EQ/kesici filtrenin frekans yanıtı (orta çizgi 0 dB, ±18 dB)
   const f = selected();
@@ -1070,5 +1083,6 @@ wireSimple();
 wireWizard();
 if (!state.selectedId && state.chain[0]) state.selectedId = state.chain[0].id;
 applyLang(state.lang || detectLang());
+applyTheme(state.theme);
 start();
 if (!state.wizardDone) openWizard(0);
