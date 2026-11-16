@@ -1,4 +1,4 @@
-import { FILTER_TYPES, ADD_MENU_ORDER, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName } from './filters.js';
+import { FILTER_TYPES, ADD_MENU_ORDER, EXTRA_TYPES, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName } from './filters.js';
 import { SIMPLE_DEFAULTS, buildSimpleChain, normalizeSimple, applyCalibrationSimple, sensToOpen, openToSens } from './simple.js';
 import { parseObsCollection } from './obs-import.js';
 import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
@@ -441,12 +441,21 @@ function wire() {
   $('bypassBtn').onclick = () => setBypass(!state.bypass);
 
   const menu = $('addMenu');
-  menu.replaceChildren(...ADD_MENU_ORDER.flatMap((type) => {
-    const b = document.createElement('button'); b.dataset.type = type; menuLabel(b);
-    b.onclick = () => { menu.hidden = true; addFilter(type); };
-    // MicDeck'e özel filtreler ayrı grupta
-    return type === 'highpass_filter' ? [document.createElement('hr'), b] : [b];
-  }));
+  // İki sütun: OBS filtreleri | MicDeck'e özel filtreler (menü pencereye sığsın)
+  const col = (key, types) => {
+    const c = document.createElement('div'); c.className = 'menu-col';
+    const h = document.createElement('div'); h.className = 'menu-h'; h.dataset.i18n = key;
+    c.append(h, ...types.map((type) => {
+      const b = document.createElement('button'); b.dataset.type = type; menuLabel(b);
+      b.onclick = () => { menu.hidden = true; addFilter(type); };
+      return b;
+    }));
+    return c;
+  };
+  menu.replaceChildren(
+    col('menu.obs', ADD_MENU_ORDER.filter((x) => !EXTRA_TYPES.has(x))),
+    col('menu.extra', ADD_MENU_ORDER.filter((x) => EXTRA_TYPES.has(x))),
+  );
   $('addBtn').onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
   document.addEventListener('click', () => { menu.hidden = true; });
   $('removeBtn').onclick = () => {
