@@ -76,6 +76,7 @@ async function start() {
       state.inputId = ''; delete audio.deviceId;
       stream = await navigator.mediaDevices.getUserMedia({ audio });
     }
+    lastSoundAt = 0; micSilent = false;
     stream.getAudioTracks()[0].onended = () => { toast(t('toast.micLost')); setTimeout(start, 1000); };
 
     node = new AudioWorkletNode(ctx, 'micdeck', {
@@ -138,6 +139,7 @@ const sendBypass = () => node?.port.postMessage({ type: 'bypass', value: state.b
 function onWorkletMessage({ data: m }) {
   if (m.type === 'meter') {
     setMeter('in', m.in); setMeter('out', m.out);
+    checkSilence(m.in);
     if (calib?.collect) { calib[calib.collect].push(m.in); $('calBar').style.width = dbPct(m.in) + '%'; }
     Object.assign(gr, m.gr);
     for (const li of $('filterList').children) {
@@ -171,6 +173,17 @@ function setMeter(which, db) {
 
 // ---------- Aygıtlar ----------
 let lastOuts = [], lastCables = [];
+let defaultMicName = '';
+// Sessiz mikrofon algılama: birkaç saniye hiç ses gelmezse kullanıcıya söyle
+const SILENT_DB = -96, SILENT_MS = 4000;
+let lastSoundAt = 0, micSilent = false;
+function checkSilence(inDb) {
+  const now = performance.now();
+  if (inDb > SILENT_DB || !lastSoundAt) lastSoundAt = now;
+  const silent = now - lastSoundAt > SILENT_MS;
+  if (silent !== micSilent) { micSilent = silent; renderRoute(); }
+}
+const currentMicName = () => { const sel = $('inputSel'); return sel.options[sel.selectedIndex]?.text || t('dev.defaultMic'); };
 async function refreshDevices() {
   const devs = await navigator.mediaDevices.enumerateDevices();
   const ins = devs.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
@@ -180,7 +193,10 @@ async function refreshDevices() {
   if (state.outputId === null && cables.length) state.outputId = cables[0].deviceId; // ilk açılışta otomatik seç
   if (state.outputId && !outs.some((d) => d.deviceId === state.outputId)) state.outputId = cables[0]?.deviceId || '';
 
-  fill($('inputSel'), [['', t('dev.defaultMic')], ...ins.filter((d) => !CABLE_RE.test(d.label)).map((d) => [d.deviceId, d.label || t('dev.mic')])], state.inputId);
+  // "Varsayılan" seçeneği hangi aygıt olduğunu da söylesin
+  const defIn = devs.find((d) => d.kind === 'audioinput' && d.deviceId === 'default');
+  defaultMicName = (defIn?.label || '').replace(/^[^-–]+[-–]\s*/, '') || (state.inputId ? '' : stream?.getAudioTracks()[0]?.label || '');
+  fill($('inputSel'), [['', defaultMicName ? t('dev.defaultMicNamed', { name: defaultMicName }) : t('dev.defaultMic')], ...ins.filter((d) => !CABLE_RE.test(d.label)).map((d) => [d.deviceId, d.label || t('dev.mic')])], state.inputId);
   fill($('outputSel'), [['', t('dev.noOutput')], ...outs.map((d) => [d.deviceId, (CABLE_RE.test(d.label) ? '★ ' : '') + (d.label || t('dev.device'))])], state.outputId || '');
   fill($('monitorSel'), [['', t('dev.defaultSpeaker')], ...outs.filter((d) => !CABLE_RE.test(d.label)).map((d) => [d.deviceId, d.label || t('dev.device')])], state.monitorId);
 
@@ -367,6 +383,15 @@ function renderRoute() {
   const out = lastOuts.find((d) => d.deviceId === state.outputId);
   const r = $('route'), a = $('routeAction');
   a.hidden = false;
+  const micName = currentMicName();
+  const micIsCable = CABLE_RE.test(state.inputId ? micName : defaultMicName);
+  if (micSilent || micIsCable) {
+    r.className = 'route warn';
+    $('routeText').innerHTML = t(micIsCable ? 'route.silentCable' : 'route.silent', { name: esc(micIsCable && !state.inputId ? defaultMicName : micName) });
+    a.textContent = t('route.pickMic');
+    a.onclick = () => { if (state.mode === 'simple') { ioOpen = true; renderIo(); } $('inputSel').focus(); $('inputSel').showPicker?.(); };
+    return;
+  }
   if (out && CABLE_RE.test(out.label)) {
     r.className = 'route ok';
     $('routeText').innerHTML = t('route.ok', { out: esc(out.label), mic: esc(micNameFor(out.label)) });
