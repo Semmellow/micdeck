@@ -30,7 +30,15 @@
     <button class="link" id="updateLater" data-i18n="upd.later"></button>
   </div>
 
-  <section class="io">
+  <section class="sio" id="simpleIo" hidden>
+    <div class="sio-head">
+      <span class="sio-label" data-i18n="sio.voice"></span>
+      <span class="sio-mic"><span data-i18n="io.mic"></span>: <b id="sioMic"></b> <button class="link" id="sioChange" data-i18n="sio.change"></button></span>
+    </div>
+    <div class="meter voice" title=""><div class="bar ghost" id="sioIn"></div><div class="bar" id="sioOut"></div></div>
+  </section>
+
+  <section class="io" id="ioRow">
     <div class="field">
       <label for="inputSel" data-i18n="io.mic"></label>
       <select id="inputSel"></select>

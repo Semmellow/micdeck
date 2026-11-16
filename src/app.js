@@ -164,6 +164,9 @@ function setMeter(which, db) {
   bar.style.setProperty('--w', bar.parentElement.clientWidth + 'px');
   $(which + 'Db').textContent = Number.isFinite(db) && db > -100 ? db.toFixed(0) : '-∞';
   if (which === 'in' && $('wizBar')) $('wizBar').style.width = pct + '%';
+  const big = $(which === 'in' ? 'sioIn' : 'sioOut');
+  big.style.width = pct + '%';
+  big.style.setProperty('--w', big.parentElement.clientWidth + 'px');
 }
 
 // ---------- Aygıtlar ----------
@@ -182,6 +185,7 @@ async function refreshDevices() {
   fill($('monitorSel'), [['', t('dev.defaultSpeaker')], ...outs.filter((d) => !CABLE_RE.test(d.label)).map((d) => [d.deviceId, d.label || t('dev.device')])], state.monitorId);
 
   lastOuts = outs; lastCables = cables;
+  renderIo();
   renderRoute();
   if ($('wizDlg').open) renderWizard();
   save();
@@ -494,12 +498,12 @@ let specBufIn, specBufOut;
 function startSpectrum() {
   $('specWrap').classList.toggle('collapsed', state.showSpectrum === false);
   $('specArrow').textContent = state.showSpectrum === false ? '▸' : '▾';
-  if (state.showSpectrum !== false && !specRaf) specRaf = requestAnimationFrame(drawSpectrum);
+  if (state.showSpectrum !== false && state.mode !== 'simple' && !specRaf) specRaf = requestAnimationFrame(drawSpectrum);
 }
 
 function drawSpectrum() {
   specRaf = null;
-  if (state.showSpectrum === false || !anIn) return;
+  if (state.showSpectrum === false || !anIn || state.mode === 'simple') return; // basit modda çizilmez (CPU)
   const cv = $('spec'), dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -564,7 +568,22 @@ function setMode(m, user = true) {
   $('simplePanel').hidden = m !== 'simple';
   $('rack').hidden = m !== 'advanced';
   $('calibBtn').hidden = m === 'simple'; // basit modda büyük düğme panelin içinde
+  // basit modda: teknik aygıt satırı yerine sade satır + büyük ses çubuğu (Değiştir ile açılır), spektrum gizli
+  ioOpen = false;
+  renderIo();
+  startSpectrum();
   if (user) { save(); sendChain(); renderList(); renderProps(); }
+}
+
+let ioOpen = false;
+function renderIo() {
+  const simple = state.mode === 'simple';
+  $('simpleIo').hidden = !simple;
+  $('ioRow').hidden = simple && !ioOpen;
+  $('specWrap').hidden = simple;
+  $('sioChange').textContent = t(ioOpen ? 'sio.hide' : 'sio.change');
+  const sel = $('inputSel');
+  $('sioMic').textContent = sel.options[sel.selectedIndex]?.text || '—';
 }
 
 function renderSimple() {
@@ -576,7 +595,7 @@ function renderSimple() {
   $('sLevelVal').textContent = (s.level > 0 ? '+' : '') + s.level + ' dB';
   $('sGate').checked = s.gate;
   $('sDereverb').checked = s.dereverb;
-  $('sSensWrap').hidden = !s.gate;
+  $('sSensWrap').classList.toggle('off', !s.gate); // kapalıyken soluk kalır, kart düzeni zıplamaz
   $('sSens').value = openToSens(s.gateOpen);
   $('sSensVal').textContent = openToSens(s.gateOpen) + '%';
 }
@@ -598,6 +617,8 @@ function wireSimple() {
   $('sDereverb').onchange = (e) => simpleChanged({ ...state.simple, dereverb: e.target.checked });
   $('sSens').oninput = (e) => simpleChanged({ ...state.simple, gateOpen: sensToOpen(Number(e.target.value)) });
   $('sCalib').onclick = openCalib;
+  $('sioChange').onclick = () => { ioOpen = !ioOpen; renderIo(); };
+  $('inputSel').addEventListener('change', renderIo);
 }
 
 // ---------- Kurulum sihirbazı ----------
@@ -679,6 +700,7 @@ function setMute(v, notify = true) {
   const b = $('muteBtn');
   b.setAttribute('aria-pressed', String(muted));
   b.textContent = t(muted ? 'top.micOff' : 'top.micOn');
+  document.body.classList.toggle('muted', muted);
   b.title = t('top.micTip');
   bridge?.reportMute?.(muted);
   if (notify) bridge?.notify?.(t(muted ? 'note.muted' : 'note.unmuted'));
