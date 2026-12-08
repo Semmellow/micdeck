@@ -60,7 +60,7 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
 
 **Windows:** `MicDeck-Setup-x.y.z.exe` dosyasını indirip çalıştır. Tek tıkla kurulur ve MicDeck'i açar. Kurulum dosyası dijital olarak imzalı olmadığı için Windows SmartScreen uyarı gösterebilir: **Ek bilgi → Yine de çalıştır**'a tıkla.
 
-**Linux:** `MicDeck-x.y.z-linux-x86_64.AppImage` (her dağıtımda çalışır: çalıştırılabilir yap ve aç) ya da `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`) indir.
+**Linux:** `MicDeck-x.y.z-linux-x86_64.AppImage` (her dağıtımda çalışır: çalıştırılabilir yap ve aç) ya da `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`) indir. AppImage `libfuse.so.2` hatasıyla açılmazsa FUSE 2'yi kur (`sudo apt install libfuse2t64`, Ubuntu 22.04'te `libfuse2`) ya da `.deb`'i kullan.
 
 ### 3. Uygulamalarını ayarla
 

@@ -60,7 +60,7 @@ The app is not notarized by Apple, so the first launch is blocked:
 
 **Windows:** Download `MicDeck-Setup-x.y.z.exe` and run it. It installs with one click and starts MicDeck. The installer is not code-signed, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
 
-**Linux:** Download `MicDeck-x.y.z-linux-x86_64.AppImage` (any distro: make it executable and run it) or `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`).
+**Linux:** Download `MicDeck-x.y.z-linux-x86_64.AppImage` (any distro: make it executable and run it) or `MicDeck-x.y.z-linux-amd64.deb` (Ubuntu/Debian: `sudo apt install ./MicDeck-*.deb`). If the AppImage doesn't start with a `libfuse.so.2` error, install FUSE 2 (`sudo apt install libfuse2t64`, or `libfuse2` on Ubuntu 22.04) or use the `.deb`.
 
 ### 3. Set up your apps
 
