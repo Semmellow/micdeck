@@ -19,14 +19,14 @@ function create(run = pactl, runSync = (args) => execFileSync('pactl', args, { t
       if (sinks === null) return false; // pactl yok
       const sources = (await run(['list', 'short', 'sources'])) || '';
       if (!/\bmicdeck_out\b/.test(sinks)) {
-        const id = await run(['load-module', 'module-null-sink', 'sink_name=micdeck_out', 'sink_properties=device.description="MicDeck Output"', 'rate=48000']);
+        const id = await run(['load-module', 'module-null-sink', 'sink_name=micdeck_out', "sink_properties=\"device.description='MicDeck Output'\"", 'rate=48000']);
         if (id) modules.push(id.trim());
       }
       if (!/\bmicdeck_mic\b/.test(sources)) {
-        const id = await run(['load-module', 'module-remap-source', 'master=micdeck_out.monitor', 'source_name=micdeck_mic', 'source_properties=device.description="MicDeck Microphone"']);
+        const id = await run(['load-module', 'module-remap-source', 'master=micdeck_out.monitor', 'source_name=micdeck_mic', "source_properties=\"device.description='MicDeck Microphone'\""]);
         if (id) modules.push(id.trim());
       }
-      console.log('[micdeck] linux virtual mic modules:', modules.join(',') || 'already present');
+      console.log('[micdeck] linux virtual mic modules loaded:', modules.join(',') || 'none');
       return true;
     },
     remove() {

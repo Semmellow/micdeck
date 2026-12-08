@@ -26,6 +26,9 @@ test('linux: sanal hoparlör ve mikrofon oluşturulur, çıkışta kaldırılır
   assert.ok(f.calls.some((c) => c.startsWith('load-module module-null-sink sink_name=micdeck_out')));
   assert.ok(f.calls.some((c) => c.includes('master=micdeck_out.monitor source_name=micdeck_mic')));
   assert.deepEqual(m.modules, ['500', '501']);
+  // PulseAudio modül argümanı: boşluklu değer tırnakla başlamalı, yoksa "Module initialization failed"
+  assert.ok(f.calls.some((c) => c.includes(`sink_properties="device.description='MicDeck Output'"`)));
+  assert.ok(f.calls.some((c) => c.includes(`source_properties="device.description='MicDeck Microphone'"`)));
   await m.ensure(); // ikinci kez: zaten var, tekrar yüklemez
   assert.equal(f.calls.filter((c) => c.startsWith('load-module')).length, 2);
   m.remove();
