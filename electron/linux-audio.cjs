@@ -3,8 +3,15 @@
 // onun izleme kaynağını "MicDeck Microphone" olarak görür. Ek sürücü kurulumu gerekmez.
 const { execFile, execFileSync } = require('node:child_process');
 
-function create(run = (args) => new Promise((res) => execFile('pactl', args, { timeout: 5000 }, (err, out) => res(err ? null : String(out)))),
-  runSync = (args) => execFileSync('pactl', args, { timeout: 3000 })) {
+// AppImage kendi kütüphane yolunu ekler; sistemin pactl'ı bununla çalışmayabilir, temiz ortamda çalıştır
+const env = { ...process.env };
+delete env.LD_LIBRARY_PATH; delete env.LD_PRELOAD;
+const pactl = (args) => new Promise((res) => execFile('pactl', args, { timeout: 5000, env }, (err, out, stderr) => {
+  if (err) console.error('[micdeck] pactl', args.join(' '), '->', (stderr || err.message).toString().trim());
+  res(err ? null : String(out));
+}));
+
+function create(run = pactl, runSync = (args) => execFileSync('pactl', args, { timeout: 3000, env })) {
   let modules = [];
   return {
     async ensure() {
@@ -19,6 +26,7 @@ function create(run = (args) => new Promise((res) => execFile('pactl', args, { t
         const id = await run(['load-module', 'module-remap-source', 'master=micdeck_out.monitor', 'source_name=micdeck_mic', 'source_properties=device.description="MicDeck Microphone"']);
         if (id) modules.push(id.trim());
       }
+      console.log('[micdeck] linux virtual mic modules:', modules.join(',') || 'already present');
       return true;
     },
     remove() {
