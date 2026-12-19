@@ -16,9 +16,11 @@
 - **Linux:** make the AppImage executable and run it, or `sudo apt install ./MicDeck-*.deb`.
 
 ### New in this version
-**Fixed:** sliders in Advanced mode can be dragged again (they used to stop after one step) · **New macOS installer window:** open the DMG and drag MicDeck onto Applications.
+**New look:** a sidebar with your filter chain and live levels, a clear mic → MicDeck → app route, **Light / Dark / System** themes, a live noise-gate view, **hold to hear without filters**, and gate presets · on macOS the window has a translucent sidebar; Windows and Linux keep the system frame · **Export to OBS:** save your MicDeck settings as a new OBS scene collection (*Scene Collection → Import* in OBS) · **Fixed:** importing from OBS no longer turns RNNoise noise suppression into Speex.
 
-**Earlier in 1.3:** MikFX is now **MicDeck** (your settings carry over) · **Simple mode** with four easy settings and a **setup wizard** · new filters: **High-Pass Filter**, **De-esser**, **Parametric Equalizer**, **De-reverb** (room echo), **Voice Changer** (deep/high, robot, radio), RNNoise **Intensity** · **live spectrum** with the EQ curve · **Linux** support · "Start at login" now survives updates.
+**Earlier:** 1.3.1 fixed slider dragging in Advanced mode and added the macOS drag-to-Applications window.
+
+**1.3:** MikFX is now **MicDeck** (your settings carry over) · **Simple mode** with four easy settings and a **setup wizard** · new filters: **High-Pass Filter**, **De-esser**, **Parametric Equalizer**, **De-reverb** (room echo), **Voice Changer** (deep/high, robot, radio), RNNoise **Intensity** · **live spectrum** with the EQ curve · **Linux** support · "Start at login" now survives updates.
 
 ### What's included
 RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Compressor, 3-Band EQ, Gain and Invert Polarity (ported from OBS) · one-click import of your OBS filters · **Auto setup** for your mic · **before/after sound test** · **presets** (built-in, your own, shareable) · **global hotkeys** to mute or toggle filters · update notifications · runs in the background and starts with your computer · English and Turkish.
@@ -34,6 +36,8 @@ RNNoise noise suppression, Noise Gate, Compressor, Limiter, Expander, Upward Com
 - **Windows:** Kurulum dosyasını çalıştır. SmartScreen uyarısı çıkarsa *Ek bilgi → Yine de çalıştır*'a tıkla (kurulum dosyası dijital olarak imzalı değil).
 - **Linux:** AppImage'ı çalıştırılabilir yapıp aç ya da `sudo apt install ./MicDeck-*.deb`.
 
-**Bu sürümde yeni:** Gelişmiş moddaki kaydırıcılar yeniden sürüklenebiliyor (önceden bir adımda takılıyordu) · **yeni macOS kurulum penceresi:** DMG'yi aç, MicDeck'i Applications klasörüne sürükle.
+**Bu sürümde yeni:** **Yeni görünüm:** filtre zincirini ve canlı seviyeleri gösteren kenar çubuğu, mikrofon → MicDeck → uygulama yolu, **Açık / Koyu / Sistem** temaları, canlı gürültü kapısı görünümü, **basılı tutunca filtresiz dinleme** ve kapı hazır ayarları · macOS'ta yarı saydam kenar çubuğu; Windows ve Linux'ta sistem çerçevesi · **OBS'e aktar:** MicDeck ayarlarını yeni bir OBS sahne koleksiyonu olarak kaydet (OBS'te *Sahne Koleksiyonu → İçe Aktar*) · **Düzeltme:** OBS'ten içe aktarırken RNNoise gürültü bastırma artık Speex'e dönmüyor.
+
+**Önceki:** 1.3.1 gelişmiş moddaki kaydırıcı sürüklemeyi düzeltti ve macOS'a Uygulamalar'a sürükle penceresini ekledi.
 
 **1.3 ile gelenler:** MikFX'in yeni adı **MicDeck** (ayarların taşınır) · dört kolay ayarlı **basit mod** ve **kurulum sihirbazı** · yeni filtreler: **Alçak Frekans Kesici**, **Sibilans Giderici**, **Parametrik Ekolayzır**, **Yankı Giderici**, **Ses Değiştirici** (kalın/ince, robot, telsiz), RNNoise **Bastırma Şiddeti** · ekolayzır eğrili **canlı spektrum** · **Linux** desteği · "Açılışta başlat" artık güncellemelerden sonra kapanmıyor.
