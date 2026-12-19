@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src 'self' blob: mediastream:">
@@ -7,130 +7,140 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-engine="starting">
-  <header class="top">
-    <div class="brand"><span class="dot" id="statusDot"></span><b>MicDeck</b><span class="status" id="statusText"></span>
+  <aside class="side" id="side">
+    <div class="side-drag"></div>
+    <div class="me"><div class="me-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="logo-g"><rect x="2" y="9" width="3" height="6" rx="1.5"/><rect x="6.5" y="6" width="3" height="12" rx="1.5"/><rect x="10.5" y="3" width="3" height="18" rx="1.5"/><rect x="14.5" y="6" width="3" height="12" rx="1.5"/><rect x="19" y="9" width="3" height="6" rx="1.5"/></g></svg></div><div class="me-txt"><b>MicDeck</b><small class="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></small></div></div>
+    <div class="gt"><span data-i18n="list.title"></span><span id="chainCount"></span></div>
+    <ul id="filterList" class="filter-list"></ul>
+    <div class="empty" id="emptyHint" data-i18n-html="list.empty"></div>
+    <div class="toolbar">
+      <div class="add-wrap">
+        <button class="item add" id="addBtn" data-i18n-title="list.add"><span data-i18n="list.addLong"></span></button>
+        <div class="menu" id="addMenu" hidden></div>
+      </div>
+      <button class="icon" id="removeBtn" data-i18n-title="list.remove">−</button>
+      <button class="icon" id="upBtn" data-i18n-title="list.up">↑</button>
+      <button class="icon" id="downBtn" data-i18n-title="list.down">↓</button>
+    </div>
+    <div class="foot">
+      <div class="gt"><span data-i18n="pre.title"></span></div>
+      <div class="pre-row">
+        <select id="presetSel" class="preset-sel" data-i18n-title="pre.load"></select>
+        <button class="icon" id="presetBtn" data-i18n-title="pre.manage">☰</button>
+      </div>
+      <button class="side-link" id="importBtn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n="list.import"></span></button>
+      <button class="side-link" id="exportObsBtn" data-i18n-title="exp.tip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><span data-i18n="exp.button"></span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
       <div class="seg mode" id="modeSeg" role="tablist">
         <button data-v="simple" data-i18n="mode.simple" data-i18n-title="mode.simpleTip"></button>
         <button data-v="advanced" data-i18n="mode.advanced" data-i18n-title="mode.advancedTip"></button>
       </div>
-    </div>
-    <div class="top-actions">
-      <button class="btn" id="muteBtn" aria-pressed="false"></button>
-      <button class="btn ghost" id="calibBtn" data-i18n="cal.button" data-i18n-title="cal.tip"></button>
-      <button class="btn ghost" id="testBtn" data-i18n="test.button" data-i18n-title="test.tip"></button>
-      <button class="btn ghost" id="helpBtn" data-i18n="top.help"></button>
-      <button class="btn ghost set-btn" id="settingsBtn" data-i18n-title="set.title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="set-label" data-i18n="set.button"></span></button>
-      <button class="btn" id="bypassBtn" aria-pressed="false"></button>
-    </div>
-  </header>
+      <div class="sp"></div>
+      <button class="tb" id="muteBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg><span class="tb-label"></span></button>
+      <button class="tb" id="calibBtn" data-i18n-title="cal.tip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg><span data-i18n="cal.button"></span></button>
+      <button class="tb" id="testBtn" data-i18n-title="test.tip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span data-i18n="test.button"></span></button>
+      <button class="tb" id="helpBtn" data-i18n-title="top.help"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
+      <button class="tb" id="themeBtn" data-i18n-title="top.theme"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="tb" id="settingsBtn" data-i18n-title="set.title"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button class="master" id="bypassBtn" aria-pressed="false"><span data-i18n="top.filters"></span><span class="tog"></span></button>
+    </header>
 
-  <div class="update" id="updateBar" hidden>
-    <span id="updateText"></span>
-    <button class="btn small" id="updateGet" data-i18n="upd.download"></button>
-    <button class="link" id="updateLater" data-i18n="upd.later"></button>
-  </div>
-
-  <section class="sio" id="simpleIo" hidden>
-    <div class="sio-head">
-      <span class="sio-label" data-i18n="sio.voice"></span>
-      <span class="sio-mic"><span data-i18n="io.mic"></span>: <b id="sioMic"></b> <button class="link" id="sioChange" data-i18n="sio.change"></button></span>
-    </div>
-    <div class="meter voice" title=""><div class="bar ghost" id="sioIn"></div><div class="bar" id="sioOut"></div></div>
-  </section>
-
-  <section class="io" id="ioRow">
-    <div class="field">
-      <label for="inputSel" data-i18n="io.mic"></label>
-      <select id="inputSel"></select>
-      <div class="meter"><div class="bar" id="inBar"></div><span class="db" id="inDb">-∞</span></div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="field">
-      <label for="outputSel" data-i18n="io.out"></label>
-      <select id="outputSel"></select>
-      <div class="meter"><div class="bar" id="outBar"></div><span class="db" id="outDb">-∞</span></div>
-    </div>
-    <div class="field monitor">
-      <label class="switch"><input type="checkbox" id="monitorOn"><span data-i18n="io.monitor"></span></label>
-      <select id="monitorSel"></select>
-    </div>
-  </section>
-
-  <section class="spectrum" id="specWrap">
-    <div class="spec-head">
-      <button class="link spec-toggle" id="specToggle"><span data-i18n="spec.title"></span> <span id="specArrow">▾</span></button>
-      <span class="legend"><i class="lg-in"></i><span data-i18n="spec.in"></span> <i class="lg-out"></i><span data-i18n="spec.out"></span> <i class="lg-resp"></i><span data-i18n="spec.resp"></span></span>
-    </div>
-    <canvas id="spec" height="110"></canvas>
-  </section>
-
-  <div class="route" id="route"><span id="routeText"></span> <button class="link" id="routeAction"></button></div>
-
-  <main class="simple" id="simplePanel" hidden>
-    <div class="s-card">
-      <div class="s-title" data-i18n="s.noise"></div>
-      <p class="s-desc" data-i18n="s.noiseDesc"></p>
-      <div class="seg big" data-key="noise">
-        <button data-v="off" data-i18n="s.off"></button><button data-v="light" data-i18n="s.light"></button><button data-v="strong" data-i18n="s.strong"></button>
+    <div class="scroll">
+      <div class="update group" id="updateBar" hidden>
+        <span id="updateText"></span>
+        <button class="btn small" id="updateGet" data-i18n="upd.download"></button>
+        <button class="link" id="updateLater" data-i18n="upd.later"></button>
       </div>
-      <label class="switch"><input type="checkbox" id="sDereverb"><span data-i18n="s.dereverb"></span></label>
-    </div>
-    <div class="s-card">
-      <div class="s-title"><span data-i18n="s.level"></span><span class="s-val" id="sLevelVal"></span></div>
-      <p class="s-desc" data-i18n="s.levelDesc"></p>
-      <input type="range" id="sLevel" min="-12" max="24" step="1">
-    </div>
-    <div class="s-card">
-      <div class="s-title"><label class="switch big"><input type="checkbox" id="sGate"><span data-i18n="s.gate"></span></label></div>
-      <p class="s-desc" data-i18n="s.gateDesc"></p>
-      <div class="s-sub" id="sSensWrap">
-        <div class="s-row"><span data-i18n="s.sens"></span><span class="s-val" id="sSensVal"></span></div>
-        <input type="range" id="sSens" min="0" max="100" step="1">
-        <p class="s-hint" data-i18n="s.sensHint"></p>
-      </div>
-    </div>
-    <div class="s-card">
-      <div class="s-title" data-i18n="s.tone"></div>
-      <p class="s-desc" data-i18n="s.toneDesc"></p>
-      <div class="seg big" data-key="tone">
-        <button data-v="warm" data-i18n="s.warm"></button><button data-v="natural" data-i18n="s.natural"></button><button data-v="clear" data-i18n="s.clear"></button>
-      </div>
-    </div>
-    <div class="s-card wide">
-      <div class="s-title" data-i18n="s.effect"></div>
-      <p class="s-desc" data-i18n="s.effectDesc"></p>
-      <div class="seg big" data-key="effect">
-        <button data-v="none" data-i18n="s.fxNone"></button><button data-v="deep" data-i18n="s.fxDeep"></button><button data-v="high" data-i18n="s.fxHigh"></button><button data-v="robot" data-i18n="s.fxRobot"></button><button data-v="radio" data-i18n="s.fxRadio"></button>
-      </div>
-    </div>
-    <div class="s-foot">
-      <button class="btn primary" id="sCalib" data-i18n="s.calib"></button>
-      <span class="muted" data-i18n="s.calibTip"></span>
-    </div>
-  </main>
 
-  <main class="rack" id="rack">
-    <section class="list-panel">
-      <div class="list-head">
-        <h2 data-i18n="list.title"></h2>
-        <select id="presetSel" class="preset-sel" data-i18n-title="pre.load"></select>
-        <button class="icon" id="presetBtn" data-i18n-title="pre.manage">☰</button>
-      </div>
-      <ul id="filterList" class="filter-list"></ul>
-      <div class="empty" id="emptyHint" data-i18n-html="list.empty"></div>
-      <div class="toolbar">
-        <div class="add-wrap">
-          <button class="icon" id="addBtn" data-i18n-title="list.add">+</button>
-          <div class="menu" id="addMenu" hidden></div>
+      <section class="sio group" id="simpleIo" hidden>
+        <div class="sio-head">
+          <span class="sio-label" data-i18n="sio.voice"></span>
+          <span class="sio-mic"><span data-i18n="io.mic"></span>: <b id="sioMic"></b> <button class="link" id="sioChange" data-i18n="sio.change"></button></span>
         </div>
-        <button class="icon" id="removeBtn" data-i18n-title="list.remove">−</button>
-        <button class="icon" id="upBtn" data-i18n-title="list.up">↑</button>
-        <button class="icon" id="downBtn" data-i18n-title="list.down">↓</button>
-        <button class="btn small" id="importBtn" data-i18n="list.import"></button>
-      </div>
-    </section>
-    <section class="props-panel" id="props"></section>
-  </main>
+        <div class="meter voice"><div class="bar ghost" id="sioIn"></div><div class="bar" id="sioOut"></div></div>
+      </section>
+
+      <section class="io group" id="ioRow">
+        <div class="field">
+          <label for="inputSel" data-i18n="io.mic"></label>
+          <select id="inputSel"></select>
+          <div class="meter"><div class="bar" id="inBar"></div><span class="db" id="inDb">-∞</span></div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="core"><label>MicDeck</label><b id="coreCount"></b><div class="dots" id="coreDots"></div></div>
+        <div class="arrow">→</div>
+        <div class="field">
+          <label for="outputSel" data-i18n="io.out"></label>
+          <select id="outputSel"></select>
+          <div class="meter"><div class="bar" id="outBar"></div><span class="db" id="outDb">-∞</span></div>
+        </div>
+        <div class="monitor">
+          <label class="switch"><input type="checkbox" id="monitorOn"><span data-i18n="io.monitor"></span></label>
+          <select id="monitorSel"></select>
+        </div>
+      </section>
+
+      <div class="route" id="route"><span id="routeText"></span> <button class="link" id="routeAction"></button></div>
+
+      <section class="spectrum group" id="specWrap">
+        <div class="spec-head">
+          <button class="link spec-toggle" id="specToggle"><span data-i18n="spec.title"></span> <span id="specArrow">▾</span></button>
+          <span class="legend"><i class="lg-in"></i><span data-i18n="spec.in"></span> <i class="lg-out"></i><span data-i18n="spec.out"></span> <i class="lg-resp"></i><span data-i18n="spec.resp"></span></span>
+        </div>
+        <canvas id="spec" height="110"></canvas>
+      </section>
+      <main class="simple" id="simplePanel" hidden>
+        <div class="s-card">
+          <div class="s-title" data-i18n="s.noise"></div>
+          <p class="s-desc" data-i18n="s.noiseDesc"></p>
+          <div class="seg big" data-key="noise">
+            <button data-v="off" data-i18n="s.off"></button><button data-v="light" data-i18n="s.light"></button><button data-v="strong" data-i18n="s.strong"></button>
+          </div>
+          <label class="switch"><input type="checkbox" id="sDereverb"><span data-i18n="s.dereverb"></span></label>
+        </div>
+        <div class="s-card">
+          <div class="s-title"><span data-i18n="s.level"></span><span class="s-val" id="sLevelVal"></span></div>
+          <p class="s-desc" data-i18n="s.levelDesc"></p>
+          <input type="range" id="sLevel" min="-12" max="24" step="1">
+        </div>
+        <div class="s-card">
+          <div class="s-title"><label class="switch big"><input type="checkbox" id="sGate"><span data-i18n="s.gate"></span></label></div>
+          <p class="s-desc" data-i18n="s.gateDesc"></p>
+          <div class="s-sub" id="sSensWrap">
+            <div class="s-row"><span data-i18n="s.sens"></span><span class="s-val" id="sSensVal"></span></div>
+            <input type="range" id="sSens" min="0" max="100" step="1">
+            <p class="s-hint" data-i18n="s.sensHint"></p>
+          </div>
+        </div>
+        <div class="s-card">
+          <div class="s-title" data-i18n="s.tone"></div>
+          <p class="s-desc" data-i18n="s.toneDesc"></p>
+          <div class="seg big" data-key="tone">
+            <button data-v="warm" data-i18n="s.warm"></button><button data-v="natural" data-i18n="s.natural"></button><button data-v="clear" data-i18n="s.clear"></button>
+          </div>
+        </div>
+        <div class="s-card wide">
+          <div class="s-title" data-i18n="s.effect"></div>
+          <p class="s-desc" data-i18n="s.effectDesc"></p>
+          <div class="seg big" data-key="effect">
+            <button data-v="none" data-i18n="s.fxNone"></button><button data-v="deep" data-i18n="s.fxDeep"></button><button data-v="high" data-i18n="s.fxHigh"></button><button data-v="robot" data-i18n="s.fxRobot"></button><button data-v="radio" data-i18n="s.fxRadio"></button>
+          </div>
+        </div>
+        <div class="s-foot">
+          <button class="btn primary" id="sCalib" data-i18n="s.calib"></button>
+          <span class="muted" data-i18n="s.calibTip"></span>
+        </div>
+      </main>
+
+      <main class="rack" id="rack">
+        <section class="props-panel" id="props"></section>
+      </main>
+    </div>
+  </div>
 
   <dialog id="importDlg">
     <h3 data-i18n="imp.title"></h3>

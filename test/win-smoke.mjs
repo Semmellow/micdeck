@@ -127,10 +127,10 @@ try {
   check('Filtre ekleme', names.includes('basic_eq_filter'), names.join(' | '));
   // dil değiştir: İngilizce ve Türkçe arayüz
   await setLang(page, 'en');
-  const en = await page.textContent('h2');
+  const en = await page.textContent('.side .gt span');
   await page.screenshot({ path: path.join(out, '3-english.png') });
   await setLang(page, 'tr');
-  const tr = await page.textContent('h2');
+  const tr = await page.textContent('.side .gt span');
   check('Dil değiştirme (EN/TR)', /audio filters/i.test(en) && /ses filtreleri/i.test(tr), `${en} / ${tr}`);
   await setLang(page, 'en');
   await page.screenshot({ path: path.join(out, '2-filtreler.png') });

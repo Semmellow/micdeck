@@ -1,6 +1,7 @@
 import { FILTER_TYPES, ADD_MENU_ORDER, EXTRA_TYPES, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName, sameErrors } from './filters.js';
 import { SIMPLE_DEFAULTS, buildSimpleChain, normalizeSimple, applyCalibrationSimple, sensToOpen, openToSens } from './simple.js';
 import { parseObsCollection } from './obs-import.js';
+import { buildObsCollection } from './obs-export.js';
 import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
 import { analyzeCalibration, applyCalibration } from './calibrate.js';
 import { BUILTIN_PRESETS, exportPreset, parsePreset, cloneChain } from './presets.js';
@@ -30,8 +31,10 @@ if (!state.mode) {
   state.advTouched = true;
 }
 state.wizardDone ??= true;
-const THEMES = ['midnight', 'graphite', 'violet'];
-if (!THEMES.includes(state.theme)) state.theme = 'midnight';
+const THEMES = ['light', 'dark', 'system'];
+// 1.3'teki koyu temalar (midnight/graphite/violet) Koyu'ya taşınır; yeni kullanıcı sistemi izler
+if (!THEMES.includes(state.theme)) state.theme = state.theme ? 'dark' : 'system';
+document.documentElement.dataset.platform = platform;
 state.simple = normalizeSimple(state.simple);
 let simpleChain = buildSimpleChain(state.simple, makeFilter);
 const activeChain = () => (state.mode === 'simple' ? simpleChain : state.chain);
@@ -136,7 +139,8 @@ async function applyMonitor() {
 }
 
 const sendChain = () => node?.port.postMessage({ type: 'chain', chain: activeChain() });
-const sendBypass = () => node?.port.postMessage({ type: 'bypass', value: state.bypass });
+let holdBypass = false; // "Basılı tut: filtresiz dinle"
+const sendBypass = () => node?.port.postMessage({ type: 'bypass', value: state.bypass || holdBypass });
 
 function onWorkletMessage({ data: m }) {
   if (m.type === 'meter') {
@@ -144,7 +148,9 @@ function onWorkletMessage({ data: m }) {
     checkSilence(m.in);
     if (calib?.collect) { calib[calib.collect].push(m.in); $('calBar').style.width = dbPct(m.in) + '%'; }
     Object.assign(gr, m.gr);
+    updateGateViz(m.in);
     for (const li of $('filterList').children) {
+      if (li.classList.contains('off')) continue;
       const v = m.gr[li.dataset.id];
       // Sesi neredeyse tamamen kesiyorsa (kapalı kapı) sayı yerine anlaşılır bir etiket göster
       const el = li.querySelector('.gr');
@@ -229,35 +235,114 @@ function renderList() {
     const li = document.createElement('li');
     li.dataset.id = f.id; li.dataset.type = f.type;
     li.className = [f.id === state.selectedId && 'sel', !f.enabled && 'off', filterErrors[f.id] && 'error'].filter(Boolean).join(' ');
-    const eye = document.createElement('input');
-    eye.type = 'checkbox'; eye.className = 'eye'; eye.checked = f.enabled; eye.title = t('list.toggle');
-    eye.onclick = (e) => { e.stopPropagation(); f.enabled = eye.checked; commit(); };
     const name = document.createElement('span'); name.className = 'name'; name.textContent = f.name;
     const g = document.createElement('span'); g.className = 'gr';
-    li.append(eye, name, g);
+    if (!f.enabled) g.textContent = t('list.off');
+    li.append(typeIcon(f.type, 'sq'), name, g);
     li.onclick = () => { state.selectedId = f.id; save(); renderList(); renderProps(); };
     return li;
   }));
   $('emptyHint').hidden = state.chain.length > 0;
+  renderCount();
+}
+
+// Zincirde kaç filtre açık: kenar çubuğu başlığı ve yönlendirme şeridindeki noktalar
+function renderCount() {
+  const chain = activeChain(), on = chain.filter((f) => f.enabled).length;
+  $('chainCount').textContent = chain.length ? t('list.count', { on, total: chain.length }) : '';
+  $('coreCount').textContent = t('route.count', { on, total: chain.length });
+  $('coreDots').replaceChildren(...chain.slice(0, 12).map((f) => el('i', { className: f.enabled ? '' : 'o' })));
+}
+
+// Filtre türü simgesi: renkli kare içinde çizgi simge
+const ICONS = {
+  noise_suppress_filter_v2: ['#5e5ce6', '<path d="M3 12h3l2-6 4 12 2-6h7"/>'],
+  noise_gate_filter: ['#ff9f0a', '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M12 4v16"/>'],
+  expander_filter: ['#ff9f0a', '<path d="M4 12h4M16 12h4M9 8l3 4-3 4M15 8l-3 4 3 4"/>'],
+  compressor_filter: ['#30b0c7', '<path d="M4 18l6-6 4 2 6-8"/>'],
+  upward_compressor_filter: ['#30b0c7', '<path d="M4 16l6-2 4-6 6-2"/>'],
+  limiter_filter: ['#bf5af2', '<path d="M4 6h16M4 18l5-7 4 4 7-9"/>'],
+  basic_eq_filter: ['#34c759', '<path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="1.6" fill="#fff"/><circle cx="12" cy="8" r="1.6" fill="#fff"/><circle cx="18" cy="12" r="1.6" fill="#fff"/>'],
+  parametric_eq_filter: ['#34c759', '<path d="M3 15c3 0 4-8 7-8s3 10 6 10 3-5 5-5"/>'],
+  gain_filter: ['#ff375f', '<path d="M12 5v14M5 12h14"/>'],
+  invert_polarity_filter: ['#a2845e', '<path d="M3 12c2.5-7 5-7 7.5 0s5 7 7.5 0"/>'],
+  highpass_filter: ['#0a84ff', '<path d="M3 19c4 0 5-13 9-13h9"/>'],
+  deesser_filter: ['#ff6482', '<path d="M16 7c-1-1.5-2.5-2-4-2-2.5 0-4 1.3-4 3 0 4 8 2.5 8 7 0 1.8-1.7 3-4 3-1.7 0-3.2-.6-4-2"/>'],
+  dereverb_filter: ['#64d2ff', '<path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/>'],
+  voice_changer_filter: ['#ff2d55', '<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M8.5 14.5a5 5 0 0 0 7 0"/>'],
+};
+function typeIcon(type, cls) {
+  const [color, d] = ICONS[type] || ['#8e8e93', '<circle cx="12" cy="12" r="6"/>'];
+  const s = el('span', { className: cls, innerHTML: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>` });
+  s.style.background = cls === 'big' ? `linear-gradient(160deg, color-mix(in srgb, ${color} 70%, #fff), ${color})` : color;
+  return s;
+}
+
+// Kaydırıcının dolu kısmı (CSS --p)
+function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min)) * 100 + '%'); }
+const fmtDb = (v) => String(Math.round(v)).replace('-', '−');
+
+// Kapı için hazır ayarlar (kapanma/açılma eşiği ve süreler)
+const GATE_PRESETS = [
+  ['quiet', { close_threshold: -45, open_threshold: -38, attack_time: 25, hold_time: 250, release_time: 200 }],
+  ['keys', { close_threshold: -32, open_threshold: -26, attack_time: 10, hold_time: 150, release_time: 120 }],
+  ['loud', { close_threshold: -26, open_threshold: -20, attack_time: 5, hold_time: 100, release_time: 80 }],
+  ['podcast', { close_threshold: -50, open_threshold: -42, attack_time: 25, hold_time: 350, release_time: 300 }],
+];
+const GATE_MIN = -96;
+const gatePct = (db) => Math.max(0, Math.min(100, ((db - GATE_MIN) / -GATE_MIN) * 100));
+
+function updateGateViz(inDb) {
+  const v = $('gateLevel'), f = selected();
+  if (!v || !f) return;
+  v.style.width = gatePct(Number.isFinite(inDb) ? inDb : GATE_MIN) + '%';
+  const g = gr[f.id], closed = f.enabled && g !== undefined && g <= -60;
+  const st = $('gateState');
+  st.textContent = t(closed ? 'gate.closed' : 'gate.open');
+  st.className = closed ? 'closed' : 'open';
 }
 
 function renderProps() {
   const p = $('props'), f = selected();
   if (!f) { p.innerHTML = `<div class="placeholder">${t('props.pick')}</div>`; return; }
-  const spec = FILTER_TYPES[f.type];
-  const head = document.createElement('div'); head.className = 'props-head';
-  const nameIn = document.createElement('input'); nameIn.value = f.name;
-  nameIn.onchange = () => { f.name = nameIn.value.trim() || typeName(f.type); commit(); };
-  const type = document.createElement('span'); type.className = 'type'; type.textContent = typeName(f.type);
-  head.append(nameIn, type);
-  const desc = document.createElement('p'); desc.className = 'props-desc'; desc.textContent = typeDesc(f.type);
+  const spec = FILTER_TYPES[f.type], isGate = f.type === 'noise_gate_filter';
 
-  const body = document.createElement('div'); body.className = 'props-body';
-  if (!spec.params.length) body.innerHTML = `<p class="muted">${t('props.none')}</p>`;
+  const nameIn = el('input', { className: 'hero-name', value: f.name, title: typeName(f.type) });
+  nameIn.onchange = () => { f.name = nameIn.value.trim() || typeName(f.type); commit(); };
+  const hold = el('button', { className: 'hold', textContent: t('props.hold'), title: t('props.holdTip') });
+  const setHold = (on) => { if (holdBypass === on) return; holdBypass = on; hold.classList.toggle('on', on); hold.textContent = t(on ? 'props.holding' : 'props.hold'); sendBypass(); };
+  hold.onpointerdown = (e) => { hold.setPointerCapture(e.pointerId); setHold(true); };
+  hold.onpointerup = hold.onpointercancel = hold.onlostpointercapture = () => setHold(false);
+  const tog = el('button', { className: 'tog green' + (f.enabled ? '' : ' off'), title: t('props.enable') });
+  tog.setAttribute('role', 'switch'); tog.setAttribute('aria-checked', String(f.enabled));
+  tog.onclick = () => { f.enabled = !f.enabled; commit(); renderProps(); };
+  const hero = el('div', { className: 'hero' }, typeIcon(f.type, 'big'),
+    el('div', { className: 'hero-txt' }, nameIn, el('p', { textContent: typeDesc(f.type) })), hold, tog);
+
+  const parts = [hero];
+  let helpers = {};
+  const zone = el('div', { className: 'z' });
+  const drawZone = () => {
+    const c = f.params.close_threshold, o = f.params.open_threshold;
+    zone.style.left = gatePct(Math.min(c, o)) + '%';
+    zone.style.width = Math.abs(gatePct(o) - gatePct(c)) + '%';
+    helpers.close_threshold && (helpers.close_threshold.textContent = t('gate.closeHelp', { v: fmtDb(c) }));
+    helpers.open_threshold && (helpers.open_threshold.textContent = t('gate.openHelp', { v: fmtDb(o) }));
+  };
+  if (isGate) {
+    parts.push(el('div', { className: 'group viz' },
+      el('div', { className: 'vt' }, el('span', { textContent: t('gate.viz') }), el('b', { id: 'gateState' })),
+      el('div', { className: 'vbar' }, zone, el('div', { className: 'v', id: 'gateLevel' })),
+      el('div', { className: 'ticks' }, ...['−96', '−72', '−48', '−24', '0 dB'].map((x) => el('span', { textContent: x })))));
+  }
+
+  const body = el('div', { className: 'props-body group' });
+  if (!spec.params.length) body.append(el('p', { className: 'muted', textContent: t('props.none') }));
   for (const d of spec.params) {
     if (d.showIf && Object.entries(d.showIf).some(([k, v]) => f.params[k] !== v)) continue;
-    const row = document.createElement('div'); row.className = 'row';
-    const label = document.createElement('label'); label.textContent = L(d.label);
+    const row = el('div', { className: 'row' });
+    const label = el('label', {}, el('b', { textContent: L(d.label) }));
+    if (isGate && helpers[d.key] === undefined && (d.key === 'close_threshold' || d.key === 'open_threshold')) label.append(helpers[d.key] = el('small'));
     row.append(label);
     if (d.kind === 'sel') {
       const s = document.createElement('select');
@@ -275,28 +360,42 @@ function renderProps() {
       const r = Object.assign(document.createElement('input'), d.log
         ? { type: 'range', min: 0, max: 1000, step: 1, value: toR(f.params[d.key]) }
         : { type: 'range', min: d.min, max: d.max, step: d.step, value: f.params[d.key] });
-      const box = document.createElement('div'); box.className = 'num';
       const n = Object.assign(document.createElement('input'), { type: 'number', min: d.min, max: d.max, step: d.step, value: f.params[d.key] });
-      const u = document.createElement('span'); u.textContent = d.unit;
-      box.append(n, u);
+      const box = el('div', { className: 'num' }, n, el('span', { textContent: d.unit }));
       const set = (v) => {
         v = Math.min(d.max, Math.max(d.min, Number(v)));
         if (!Number.isFinite(v)) return;
         v = Math.round(v / d.step) * d.step; v = +v.toFixed(3);
-        f.params[d.key] = v; r.value = toR(v); n.value = v; commit(false);
+        f.params[d.key] = v; r.value = toR(v); n.value = v; paintRange(r); commit(false);
+        if (isGate) { drawZone(); markPreset(); }
       };
       r.oninput = () => set(fromR(Number(r.value)));
       n.onchange = () => set(n.value);
+      paintRange(r);
       row.append(r, box);
     }
     body.append(row);
   }
-  const err = document.createElement('div'); err.className = 'err-msg'; err.textContent = filterErrors[f.id] || '';
-  const foot = document.createElement('div'); foot.className = 'props-foot';
-  const reset = document.createElement('button'); reset.className = 'btn small'; reset.textContent = t('props.defaults');
+  parts.push(body, el('div', { className: 'err-msg', textContent: filterErrors[f.id] || '' }));
+
+  const foot = el('div', { className: 'props-foot' });
+  const tiles = [];
+  function markPreset() {
+    for (const [b, vals] of tiles) b.classList.toggle('on', Object.entries(vals).every(([k, v]) => f.params[k] === v));
+  }
+  if (isGate) {
+    for (const [id, vals] of GATE_PRESETS) {
+      const b = el('button', { className: 'pt' }, el('b', { textContent: t('gp.' + id) }), el('small', { textContent: t(`gp.${id}Sub`) }));
+      b.onclick = () => { Object.assign(f.params, vals); commit(); renderProps(); };
+      tiles.push([b, vals]); foot.append(b);
+    }
+  }
+  const reset = el('button', { className: 'btn ghost def', textContent: t('props.defaults') });
   reset.onclick = () => { f.params = defaultParams(f.type); commit(); renderProps(); };
-  foot.append(document.createElement('span'), reset);
-  p.replaceChildren(head, desc, body, err, foot);
+  foot.append(reset);
+  parts.push(foot);
+  p.replaceChildren(...parts);
+  if (isGate) { drawZone(); markPreset(); updateGateViz(-Infinity); }
 }
 
 function commit(rerender = true) {
@@ -457,7 +556,7 @@ function setBypass(v) {
   state.bypass = v; save(); sendBypass();
   const b = $('bypassBtn');
   b.setAttribute('aria-pressed', String(v));
-  b.textContent = t(v ? 'top.bypassOff' : 'top.bypassOn');
+  b.title = t(v ? 'top.bypassOff' : 'top.bypassOn');
   bridge?.reportBypass?.(v);
 }
 
@@ -491,7 +590,13 @@ function wire() {
     col('menu.obs', ADD_MENU_ORDER.filter((x) => !EXTRA_TYPES.has(x))),
     col('menu.extra', ADD_MENU_ORDER.filter((x) => EXTRA_TYPES.has(x))),
   );
-  $('addBtn').onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+  $('addBtn').onclick = (e) => {
+    e.stopPropagation(); menu.hidden = !menu.hidden;
+    if (menu.hidden) return;
+    const r = $('addBtn').getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
+  };
   document.addEventListener('click', () => { menu.hidden = true; });
   $('removeBtn').onclick = () => {
     const i = state.chain.findIndex((f) => f.id === state.selectedId);
@@ -515,6 +620,8 @@ function wire() {
   $('helpBtn').onclick = () => openWizard(0);
   $('langSel').onchange = (e) => applyLang(e.target.value);
   $('themeSel').onchange = (e) => { applyTheme(e.target.value); save(); };
+  $('themeBtn').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); save(); };
+  $('exportObsBtn').onclick = exportObs;
 
   // Aygıt değişince (takıp çıkarma, uyku, ses sistemi yeniden başlatma): motor çalışmıyorsa yeniden başlat
   let devTimer;
@@ -537,11 +644,16 @@ function wire() {
 
 
 // ---------- Tema ----------
-let specColor = '#ffb547';
+let specColor = '#ff8a5c', specGrid = '#1c222b', specText = '#4b5566';
+const DARK_MQ = matchMedia('(prefers-color-scheme: dark)');
+DARK_MQ.addEventListener('change', () => { if (state.theme === 'system') applyTheme('system'); });
 function applyTheme(name) {
-  state.theme = THEMES.includes(name) ? name : 'midnight';
-  document.documentElement.dataset.theme = state.theme;
-  specColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffb547';
+  state.theme = THEMES.includes(name) ? name : 'system';
+  bridge?.setTheme?.(state.theme); // macOS'ta kenar çubuğunun saydam zemini de aynı görünüme geçsin
+  document.documentElement.dataset.theme = state.theme === 'system' ? (DARK_MQ.matches ? 'dark' : 'light') : state.theme;
+  const cs = getComputedStyle(document.documentElement);
+  specColor = cs.getPropertyValue('--acc').trim() || '#ff8a5c';
+  specGrid = cs.getPropertyValue('--spec-grid').trim(); specText = cs.getPropertyValue('--spec-text').trim();
   $('themeSel').value = state.theme;
 }
 
@@ -568,7 +680,7 @@ function drawSpectrum() {
   const dbY = (db) => H - Math.max(0, Math.min(1, (db + 100) / 90)) * H; // -100..-10 dBFS
 
   // ızgara
-  g.font = '10px ui-monospace, Menlo, monospace'; g.fillStyle = '#4b5160'; g.strokeStyle = '#1f222a'; g.lineWidth = 1;
+  g.font = '10px ui-monospace, Menlo, monospace'; g.fillStyle = specText; g.strokeStyle = specGrid; g.lineWidth = 1;
   for (const [f, l] of [[50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k']]) {
     const x = Math.round(fx(f)) + 0.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.fillText(l, x + 3, H - 4);
   }
@@ -618,6 +730,7 @@ function setMode(m, user = true) {
     state.selectedId = state.chain[0]?.id ?? null;
   }
   state.mode = m;
+  document.body.classList.toggle('mode-simple', m === 'simple');
   for (const b of $('modeSeg').children) b.classList.toggle('on', b.dataset.v === m);
   $('simplePanel').hidden = m !== 'simple';
   $('rack').hidden = m !== 'advanced';
@@ -652,13 +765,14 @@ function renderSimple() {
   $('sSensWrap').classList.toggle('off', !s.gate); // kapalıyken soluk kalır, kart düzeni zıplamaz
   $('sSens').value = openToSens(s.gateOpen);
   $('sSensVal').textContent = openToSens(s.gateOpen) + '%';
+  paintRange($('sLevel')); paintRange($('sSens'));
 }
 
 function simpleChanged(next) {
   state.simple = normalizeSimple(next);
   simpleChain = buildSimpleChain(state.simple, makeFilter);
   save(); if (state.mode === 'simple') sendChain();
-  renderSimple();
+  renderSimple(); renderCount();
 }
 
 function wireSimple() {
@@ -753,7 +867,7 @@ function setMute(v, notify = true) {
   node?.port.postMessage({ type: 'mute', value: muted });
   const b = $('muteBtn');
   b.setAttribute('aria-pressed', String(muted));
-  b.textContent = t(muted ? 'top.micOff' : 'top.micOn');
+  b.querySelector('.tb-label').textContent = t(muted ? 'top.micOff' : 'top.micOn');
   document.body.classList.toggle('muted', muted);
   b.title = t('top.micTip');
   bridge?.reportMute?.(muted);
@@ -948,6 +1062,16 @@ function exportCurrent() {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+// Etkin zinciri OBS'in içe aktarabileceği yeni bir sahne koleksiyonu olarak kaydet
+function exportObs() {
+  const { json, skipped } = buildObsCollection(activeChain(), { name: 'MicDeck', platform });
+  if (JSON.parse(json).sources[0].filters.length === 0) { toast(t('exp.empty'), true); return; }
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'MicDeck.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(t('exp.done') + (skipped.length ? ' ' + t('exp.skipped', { names: skipped.join(', ') }) : ''));
+}
+
 async function importPresetFile(file) {
   try {
     const p = parsePreset(await file.text());
@@ -1084,6 +1208,7 @@ function wireFeatures() {
   }
 }
 
+document.addEventListener('input', (e) => { if (e.target.type === 'range') paintRange(e.target); });
 wire();
 wireFeatures();
 wireSimple();

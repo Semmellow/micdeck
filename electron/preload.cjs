@@ -17,4 +17,5 @@ contextBridge.exposeInMainWorld('micdeck', {
   notify: (text) => ipcRenderer.send('notify', String(text)),
   openExternal: (url) => ipcRenderer.send('open-external', String(url)),
   saveState: (json) => ipcRenderer.send('state:save', json),
+  setTheme: (name) => ipcRenderer.send('theme:set', String(name)),
 });

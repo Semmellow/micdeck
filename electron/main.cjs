@@ -1,5 +1,5 @@
 // MicDeck — Electron ana süreç: pencere, sistem tepsisi, arka planda çalışma, açılışta başlatma.
-const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell, globalShortcut, Notification } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, session, systemPreferences, powerSaveBlocker, nativeImage, shell, globalShortcut, Notification, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -107,8 +107,12 @@ function obsCollections() {
 // ---------- Pencere & tepsi ----------
 function createWindow(show) {
   win = new BrowserWindow({
-    width: 980, height: 760, minWidth: 760, minHeight: 600, show: false,
-    title: 'MicDeck', backgroundColor: '#0d0f15', autoHideMenuBar: true,
+    width: 1040, height: 740, minWidth: 820, minHeight: 600, show: false,
+    title: 'MicDeck', autoHideMenuBar: true,
+    // macOS: gizli başlık çubuğu, trafik ışıkları kenar çubuğunda, yarı saydam kenar çubuğu. Windows/Linux: sistem çerçevesi
+    ...(isMac
+      ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 18, y: 16 }, vibrancy: 'sidebar', visualEffectState: 'followWindow', backgroundColor: '#00000000' }
+      : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1318' : '#f2f2f5' }),
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -215,6 +219,9 @@ app.whenReady().then(async () => {
   });
 
   // Kısayolla değişiklik yapılınca, pencere önde değilse sistem bildirimi göster
+  ipcMain.on('theme:set', (_e, name) => {
+    if (['light', 'dark', 'system'].includes(name)) nativeTheme.themeSource = name;
+  });
   ipcMain.on('notify', (_e, text) => {
     if (win?.isVisible() && win.isFocused()) return;
     if (Notification.isSupported()) new Notification({ title: 'MicDeck', body: text, silent: true }).show();

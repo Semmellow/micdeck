@@ -6,7 +6,7 @@ const MIC_KINDS = new Set(['coreaudio_input_capture', 'wasapi_input_capture', 'p
 const GLOBAL_AUDIO_KEYS = ['AuxAudioDevice1', 'AuxAudioDevice2', 'AuxAudioDevice3', 'AuxAudioDevice4', 'DesktopAudioDevice1', 'DesktopAudioDevice2'];
 
 function convertFilter(f) {
-  let type = f.id, settings = { ...(f.settings || {}) }, note = null;
+  let type = f.versioned_id || f.id, settings = { ...(f.settings || {}) }, note = null;
   if (type === 'noise_suppress_filter') { type = 'noise_suppress_filter_v2'; settings.method = 'speex'; }
   if (type === 'noise_suppress_filter_v2' && settings.method === 'denoiser') {
     settings.method = 'rnnoise'; note = 'nvidia'; // arayüzde çevrilir: imp.note.nvidia

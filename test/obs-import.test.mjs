@@ -52,3 +52,10 @@ test('eski Speex ve NVIDIA bastırma dönüştürülür, video filtreli kaynak a
   assert.deepEqual([music.filters[2].params.method, music.filters[2].params.suppress_level], ['speex', -20]);
   assert.equal(r.some((s) => s.source === 'Tarayıcı'), false);
 });
+
+test('OBS’in kaydettiği versioned_id dikkate alınır (v2 bastırma Speex sanılmaz)', () => {
+  const r = parseObsCollection({ sources: [{ id: 'wasapi_input_capture', name: 'Mic', filters: [
+    { id: 'noise_suppress_filter', versioned_id: 'noise_suppress_filter_v2', name: 'NS', settings: {} },
+  ] }] });
+  assert.equal(r[0].filters[0].params.method, 'rnnoise');
+});
