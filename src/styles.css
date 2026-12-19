@@ -2,7 +2,7 @@
    Tema: html[data-theme="light"|"dark"] — "Sistem" seçilince app.js işletim sisteminin görünümünü yazar. */
 :root {
   --acc: #f2694b; --acc-2: #ff8a5c; --acc-soft: rgba(242,105,75,.12); --on-acc: #fff;
-  --text: #1d1d1f; --sec: #6e6e73; --ter: #8a8a90; --sep: rgba(0,0,0,.08);
+  --text: #1d1d1f; --sec: #55555a; --ter: #66666b; --sep: rgba(0,0,0,.08);
   --grp: #ffffff; --bg: #f2f2f5; --field: #f2f2f5; --track: #dcdce0; --hover: rgba(127,127,127,.1);
   --side: #ebe7ef; --side-card: rgba(255,255,255,.6); --tool: rgba(246,246,248,.86);
   --ok: #2f9e5b; --warn: #b46f00; --bad: #d93a3a;
@@ -16,7 +16,7 @@
 }
 html[data-theme="dark"] {
   --acc: #ff8a5c; --acc-2: #ff6b6b; --acc-soft: rgba(255,138,92,.14); --on-acc: #1d0e08;
-  --text: #e8ecf2; --sec: #8a94a6; --ter: #5d6677; --sep: rgba(255,255,255,.07);
+  --text: #e8ecf2; --sec: #98a1b2; --ter: #7a8496; --sep: rgba(255,255,255,.07);
   --grp: #161b22; --bg: #0f1318; --field: #1d232c; --track: #2a313c; --hover: rgba(255,255,255,.06);
   --side: #11151b; --side-card: rgba(255,255,255,.04); --tool: rgba(15,19,24,.88);
   --ok: #3ddc97; --warn: #ffc35c; --bad: #ff6b6b;
@@ -56,7 +56,7 @@ code { font-family: var(--mono); background: var(--field); padding: 1px 5px; bor
 .me-txt b { display: block; font-size: 13.5px; }
 .status { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 500; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ter); flex: none; }
-.dot.on { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.dot.on { background: var(--ok); }
 .dot.err { background: var(--bad); }
 body[data-engine="running"] .status { color: var(--ok); }
 .gt { font-size: 11px; font-weight: 600; color: var(--ter); padding: 8px 8px 4px; display: flex; justify-content: space-between; gap: 8px; }
