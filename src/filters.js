@@ -190,3 +190,8 @@ export function translateDefaultName(f) {
   const m = /^(.*?)( \d+)?$/.exec(f.name);
   return m && names.includes(m[1]) ? typeName(f.type) + (m[2] || '') : f.name;
 }
+
+// Worklet'in bildirdiği hatalar öncekiyle aynı mı? Aynıysa paneli yeniden çizme (sürüklenen kaydırıcı kopmasın)
+export function sameErrors(prev, errors) {
+  return Object.keys(prev).length === errors.length && errors.every((e) => prev[e.id] === e.message);
+}

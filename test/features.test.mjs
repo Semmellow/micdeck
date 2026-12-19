@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { analyzeCalibration, applyCalibration, percentile } from '../src/calibrate.js';
 import { BUILTIN_PRESETS, exportPreset, parsePreset, cloneChain } from '../src/presets.js';
 import { compareVersions, pickAsset, findUpdate } from '../src/update.js';
-import { makeFilter, FILTER_TYPES } from '../src/filters.js';
+import { makeFilter, FILTER_TYPES, sameErrors } from '../src/filters.js';
 
 const opts = { makeFilter, gainName: 'Gain (auto)', gateName: 'Noise Gate' };
 const fill = (n, v, jitter = 2) => Array.from({ length: n }, (_, i) => v + ((i % 5) - 2) * jitter / 2);
@@ -101,4 +101,13 @@ test('sürüm karşılaştırma ve indirme dosyası seçimi', () => {
   assert.equal(findUpdate(rel, '1.3.0', 'win32', 'x64'), null);
   assert.equal(findUpdate({ ...rel, prerelease: true }, '1.2.0', 'win32', 'x64'), null);
   assert.equal(findUpdate(rel, '1.2.0', 'linux', 'x64').url, 'https://gh/rel');
+});
+
+test('sameErrors: yalnız hata kümesi değişince yeniden çizim gerekir', () => {
+  assert.equal(sameErrors({}, []), true);
+  assert.equal(sameErrors({ a: 'x' }, [{ id: 'a', message: 'x' }]), true);
+  assert.equal(sameErrors({}, [{ id: 'a', message: 'x' }]), false); // yeni hata
+  assert.equal(sameErrors({ a: 'x' }, []), false); // hata kalktı
+  assert.equal(sameErrors({ a: 'x' }, [{ id: 'a', message: 'y' }]), false); // mesaj değişti
+  assert.equal(sameErrors({ a: 'x' }, [{ id: 'b', message: 'x' }]), false); // başka filtre
 });

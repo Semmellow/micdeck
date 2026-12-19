@@ -1,7 +1,7 @@
 {
   "name": "micdeck",
   "productName": "MicDeck",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "OBS Studio's microphone filters (RNNoise, noise gate, compressor, EQ…) for any app — Discord, Zoom, recording — on macOS and Windows",
   "license": "GPL-2.0-or-later",
   "type": "module",
@@ -82,12 +82,12 @@
       "contents": [
         {
           "x": 140,
-          "y": 185,
+          "y": 205,
           "type": "file"
         },
         {
           "x": 400,
-          "y": 185,
+          "y": 205,
           "type": "link",
           "path": "/Applications"
         }

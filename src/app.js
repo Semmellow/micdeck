@@ -1,4 +1,4 @@
-import { FILTER_TYPES, ADD_MENU_ORDER, EXTRA_TYPES, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName } from './filters.js';
+import { FILTER_TYPES, ADD_MENU_ORDER, EXTRA_TYPES, makeFilter, defaultParams, uniqueName, typeName, typeDesc, translateDefaultName, sameErrors } from './filters.js';
 import { SIMPLE_DEFAULTS, buildSimpleChain, normalizeSimple, applyCalibrationSimple, sensToOpen, openToSens } from './simple.js';
 import { parseObsCollection } from './obs-import.js';
 import { t, L, setLang, getLang, detectLang, LANGS } from './i18n.js';
@@ -154,9 +154,11 @@ function onWorkletMessage({ data: m }) {
       el.title = silenced ? t('list.silencedTip') : el.textContent ? t('list.grTip') : '';
     }
   } else if (m.type === 'chainApplied') {
+    if (m.errors.length) toast(t('toast.filterErr', { msg: m.errors[0].message }), true);
+    // Her ayar değişikliğinde gelir; paneli koşulsuz yeniden çizmek sürüklenen kaydırıcıyı koparıyordu
+    if (sameErrors(filterErrors, m.errors)) return;
     for (const k in filterErrors) delete filterErrors[k];
     for (const e of m.errors) filterErrors[e.id] = e.message;
-    if (m.errors.length) toast(t('toast.filterErr', { msg: m.errors[0].message }), true);
     renderList(); renderProps();
   } else if (m.type === 'recorded') {
     onRecorded(m);
