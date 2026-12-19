@@ -13,7 +13,7 @@ Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Di
 
 ## Features
 
-- **Simple mode for everyone:** four plain settings (noise removal with optional room-echo reduction, volume, silence when not talking, voice tone), a fun voice effect (Deep, High, Robot, Radio) and one *Auto-set* button. MicDeck builds the filter chain for you. Switch to **Advanced** any time for the full OBS-style filter rack:
+- **Simple mode for everyone:** four plain settings (noise removal with optional room-echo reduction, volume, silence when not talking, voice tone), a fun voice effect (Deep, High, Robot, Radio) and one *Auto-set* button. MicDeck builds the filter chain for you. Switch to **Advanced** any time for the full filter chain, with live levels, a noise-gate view and a *hold to hear without filters* button:
 
   ![Advanced mode](docs/screenshot-en.png)
 - **Setup wizard:** on first launch MicDeck walks you through picking your mic, installing the virtual cable, tuning to your voice and setting up Discord. A status line always tells you where your voice is going.
@@ -22,6 +22,8 @@ Microphone ──► MicDeck (filter chain) ──► Virtual cable ──► Di
 - **Extra filters OBS doesn't have:** a High-Pass Filter (cuts rumble and desk thumps), a De-esser (tames harsh "s" sounds), a 4-band Parametric Equalizer, a **De-reverb** that reduces room echo, and a **Voice Changer** (deeper/higher pitch, robot and radio effects). RNNoise also gets an *Intensity* setting, so you can keep some of the room sound.
 - **Live spectrum:** see your voice before and after the filters, and the exact curve of the EQ or high-pass filter you're editing.
 - **Import from OBS in one click:** MicDeck finds your OBS scene collections and copies your mic's filters with their exact settings.
+- **Export to OBS:** save your MicDeck settings as a new OBS scene collection with a mic source and its filters. Filters OBS doesn't have are skipped, and MicDeck tells you which ones.
+- **Light, Dark or System theme**, with a native-looking window on macOS, Windows and Linux.
 - **Runs in the background:** closing the window keeps MicDeck running in the menu bar (macOS) or system tray (Windows, Linux).
 - **Starts with your computer** (you can turn this off) and opens hidden in the background.
 - **Low CPU and low latency:** filters run on the real-time audio thread and add about 10–20 ms.
@@ -71,13 +73,14 @@ The app is not notarized by Apple, so the first launch is blocked:
 ## Usage
 
 - **Simple or Advanced:** switch with the toggle at the top left. Your Simple settings carry over the first time you open Advanced; after that each mode keeps its own setup.
-- **Add a filter:** the **+** button opens the same filter list as OBS. **−** removes the selected filter, **↑ ↓** reorder, and the checkbox turns a filter on or off. Changes are heard instantly.
+- **Add a filter:** **Add filter…** in the sidebar opens the same filter list as OBS. **−** removes the selected filter, **↑ ↓** reorder, and the switch next to the filter's name turns it on or off. Changes are heard instantly.
 - **Import from OBS:** pick your mic source and press **Replace** (or **Append**). MicDeck looks in:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`
   - Windows: `%APPDATA%\obs-studio\basic\scenes\`
 
   You can also choose a scene collection `.json` file by hand.
-- **Filters: ON/OFF:** bypasses the whole chain, so you can compare before and after.
+- **Export to OBS:** click **Export to OBS** in the sidebar and save the file. In OBS, choose *Scene Collection → Import*, pick the file, then switch to the *MicDeck* collection. Your existing OBS scenes are not changed.
+- **Filters switch** (top right): bypasses the whole chain, so you can compare before and after.
 - **Monitor:** plays the processed audio to your headphones.
 - **Quiet microphone?** Use **Auto setup**. You can also lower the Noise Gate's *Open/Close Threshold* or raise the input level in your system sound settings.
 

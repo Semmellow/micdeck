@@ -13,7 +13,7 @@ Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Disc
 
 ## Özellikler
 
-- **Herkes için basit mod:** dört anlaşılır ayar (isteğe bağlı oda yankısı azaltmalı gürültü temizleme, ses seviyesi, konuşmuyorken sustur, ses tonu), eğlenceli bir ses efekti (Kalın, İnce, Robot, Telsiz) ve tek bir *Otomatik ayarla* düğmesi. Filtre zincirini MicDeck senin için kurar. OBS'teki gibi tam filtre rafı için istediğin zaman **Gelişmiş**'e geçebilirsin:
+- **Herkes için basit mod:** dört anlaşılır ayar (isteğe bağlı oda yankısı azaltmalı gürültü temizleme, ses seviyesi, konuşmuyorken sustur, ses tonu), eğlenceli bir ses efekti (Kalın, İnce, Robot, Telsiz) ve tek bir *Otomatik ayarla* düğmesi. Filtre zincirini MicDeck senin için kurar. Canlı seviyeler, gürültü kapısı görünümü ve *basılı tut: filtresiz dinle* düğmesiyle tam filtre zinciri için istediğin zaman **Gelişmiş**'e geçebilirsin:
 
   ![Gelişmiş mod](docs/screenshot-tr.png)
 - **Kurulum sihirbazı:** İlk açılışta MicDeck seni adım adım yönlendirir: mikrofonunu seçersin, sanal kabloyu kurarsın, ayarlar sesine göre yapılır ve Discord'u ayarlarsın. Ekrandaki durum satırı sesinin nereye gittiğini her zaman söyler.
@@ -22,6 +22,8 @@ Mikrofon ──► MicDeck (filtre zinciri) ──► Sanal kablo ──► Disc
 - **OBS'te olmayan ek filtreler:** Alçak Frekans Kesici (uğultuyu ve masa darbelerini keser), Sibilans Giderici (sert "s" seslerini yumuşatır), 4 bantlı Parametrik Ekolayzır, oda yankısını azaltan **Yankı Giderici** ve **Ses Değiştirici** (kalın/ince ses, robot ve telsiz efektleri). RNNoise'a da *Bastırma Şiddeti* ayarı geldi; ortam sesinin bir kısmını bırakabilirsin.
 - **Canlı spektrum:** Sesini filtrelerden önce ve sonra gör; düzenlediğin ekolayzırın ya da kesicinin eğrisini birebir izle.
 - **OBS'ten tek tıkla içe aktarma:** MicDeck, OBS'teki sahne koleksiyonlarını bulur ve mikrofonundaki filtreleri ayarlarıyla birlikte birebir alır.
+- **OBS'e aktarma:** MicDeck ayarlarını, mikrofon kaynağı ve filtreleriyle yeni bir OBS sahne koleksiyonu olarak kaydeder. OBS'te karşılığı olmayan filtreler atlanır ve hangileri olduğu söylenir.
+- **Açık, Koyu ya da Sistem teması**; macOS, Windows ve Linux'ta sisteme uygun pencere.
 - **Arka planda çalışma:** Pencereyi kapatınca menü çubuğunda (macOS) veya sistem tepsisinde (Windows, Linux) çalışmaya devam eder.
 - **Bilgisayarla birlikte başlar** (istersen kapatabilirsin) ve arka planda, pencere açmadan açılır.
 - **Düşük CPU ve düşük gecikme:** Filtreler gerçek zamanlı ses iş parçacığında çalışır ve yaklaşık 10–20 ms gecikme ekler.
@@ -71,13 +73,14 @@ Uygulama Apple tarafından onaylanmadığı (notarize edilmediği) için ilk aç
 ## Kullanım
 
 - **Basit ya da Gelişmiş:** sol üstteki düğmeyle geçiş yap. Gelişmiş'i ilk açtığında basit ayarların oraya taşınır; sonrasında her mod kendi ayarını korur.
-- **Filtre ekleme:** **+** düğmesi OBS'teki filtre listesinin aynısını açar. **−** seçili filtreyi kaldırır, **↑ ↓** sırayı değiştirir, kutucuk filtreyi açıp kapatır. Değişiklikler anında duyulur.
+- **Filtre ekleme:** Kenar çubuğundaki **Filtre ekle…** OBS'teki filtre listesinin aynısını açar. **−** seçili filtreyi kaldırır, **↑ ↓** sırayı değiştirir, filtre adının yanındaki anahtar filtreyi açıp kapatır. Değişiklikler anında duyulur.
 - **OBS'ten içe aktarma:** Mikrofon kaynağını seç ve **Değiştir**'e (veya **Sona ekle**'ye) bas. MicDeck şu klasörlere bakar:
   - macOS: `~/Library/Application Support/obs-studio/basic/scenes/`
   - Windows: `%APPDATA%\obs-studio\basic\scenes\`
 
   İstersen bir sahne koleksiyonu `.json` dosyasını elle de seçebilirsin.
-- **Filtreler: AÇIK/KAPALI:** Tüm zinciri tek tıkla devre dışı bırakır, böylece önceki ve sonraki sesi karşılaştırabilirsin.
+- **OBS'e aktarma:** Kenar çubuğunda **OBS'e aktar**'a tıkla ve dosyayı kaydet. OBS'te *Sahne Koleksiyonu → İçe Aktar* ile dosyayı seç, sonra *MicDeck* koleksiyonuna geç. OBS'teki mevcut sahnelerin değişmez.
+- **Filtreler anahtarı** (sağ üst): Tüm zinciri tek tıkla devre dışı bırakır, böylece önceki ve sonraki sesi karşılaştırabilirsin.
 - **Kendini dinle:** İşlenmiş sesi kulaklığından çalar.
 - **Mikrofonun kısık mı?** **Otomatik ayarla**'yı kullan. İstersen gürültü kapısının *Açılma/Kapanma Eşiği*'ni elle de düşürebilir ya da sistem ses ayarlarından giriş seviyesini artırabilirsin.
 
